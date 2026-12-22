@@ -1426,6 +1426,7 @@ export class Game {
       el.status.textContent = on ? 'IN USE' : owned ? 'OWNED' : '';
       el.btn.innerHTML = on ? 'IN USE' : owned ? 'USE' : `<img class="gi" src="tex/goldbar.webp" alt="gold">${d.price} BUY`;
       el.btn.disabled = on || (!owned && this.save.tokens < d.price);
+      el.btn.classList.toggle('inuse', on);
     }
     for (const b of BIKES) {
       const el = this.bikeEls.get(b.id);
@@ -2078,7 +2079,7 @@ export class Game {
       const up = this.camHigh ? 0 : THREE.MathUtils.clamp((cy - 4.3) / 6, 0, 1);
       const onRoof = this.player.floorY > 1 && this.player.hover <= 0 ? 1 : 0; // v34: on a train roof the camera goes higher and looks further ahead, so the view is never blocked
       const onBoard = this.power?.type === 'hoverboard' ? 1 : 0; // v40: higher camera on the board, so the track ahead stays visible
-      pos.set(px, 3.1 + lift + 0.5 * onRoof + 2.6 * onBoard, 5.4 + 0.6 * onRoof + 1.8 * onBoard); // v136: higher and a bit further back on the hoverboard: the track ahead is easy to see
+      pos.set(px, 3.1 + lift + 0.5 * onRoof + 1.1 * onBoard, 5.4 + 0.6 * onRoof + 0.9 * onBoard); // v176: lower on the board (was +2.6 / +1.8) // v136: higher and a bit further back on the hoverboard: the track ahead is easy to see
       look.set(px * 0.7, 1.3 + cy - 0.3 * onBoard, -12 + 7 * up - 8 * onRoof);
     }
     const k = 1 - Math.exp(-dt * (this.state === 'menu' ? 4 : 10));
