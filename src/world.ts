@@ -228,12 +228,14 @@ export class World {
     const sk = this.assetsRef?.skyline;
     if (!sk || this.skyline) return;
     const o = sk.obj.clone(true);
-    const k = 130 / sk.w; // 130 m wide, ~29 m tall
+    const k = 110 / sk.w; // 110 m wide
     o.scale.setScalar(k);
     o.position.set(0, -0.1, -172);
-    // hazy blue silhouette: the model's own materials rendered black
-    const haze = new THREE.MeshBasicMaterial({ color: 0x9fbbe0, fog: false });
-    o.traverse((m) => { if ((m as THREE.Mesh).isMesh) (m as THREE.Mesh).material = haze; });
+    // v178: the night skyline keeps its own texture (lit windows); no fog so it stays clear in the distance
+    o.traverse((m) => {
+      const mat = (m as THREE.Mesh).material as THREE.MeshBasicMaterial | undefined;
+      if ((m as THREE.Mesh).isMesh && mat) mat.fog = false;
+    });
     o.visible = this.mapId === 'city';
     this.skyline = o;
     this.root.add(o);
@@ -441,6 +443,16 @@ export class World {
           b.position.set(s * (8.6 + (t.d * sc) / 2 + Math.random() * 0.8), 0, zz);
           b.userData.bld = true; // a building (the pavement props are not): set pieces can clear a gap for themselves
           dyn.add(b);
+          // v178: some New City roofs carry a billboard (facing the tracks, like the facade)
+          const bbs = this.assetsRef?.billboards;
+          if (this.mapId === 'city' && t.kind === 'city' && bbs?.length && Math.random() < 0.3) {
+            const bb = bbs[Math.floor(Math.random() * bbs.length)].obj.clone(true);
+            bb.scale.setScalar(1.5);
+            bb.position.set(b.position.x, t.h * sc * stretch, zz);
+            bb.rotation.y = b.rotation.y;
+            bb.userData.bld = true;
+            dyn.add(bb);
+          }
         }
         continue;
       }
@@ -493,7 +505,7 @@ export class World {
         if (!t) return;
         const o = t.clone(true);
         o.position.set(s * 5.6, 0.03, z);
-        o.rotation.y = name === 'tree' ? Math.random() * Math.PI * 2 : name === 'bench' || name === 'cycle' ? (name === 'bench' ? -s : 1) * Math.PI / 2 : 0;
+        o.rotation.y = name === 'lamp' ? (s > 0 ? Math.PI : 0) : name === 'tree' ? Math.random() * Math.PI * 2 : name === 'bench' || name === 'cycle' ? (name === 'bench' ? -s : 1) * Math.PI / 2 : 0;
         if (name === 'tree') o.scale.setScalar(0.8 + Math.random() * 0.15);
         dyn.add(o);
       };

@@ -51,3 +51,6 @@ Licence texts: https://creativecommons.org/licenses/by/4.0 and https://creativec
 - Removed before release because the author was not known: ghetto houses, building pack, New City skyline.
 - Hoverboard "Caution Glide": "Hoverboard" by mpyles (https://sketchfab.com/mpyles), CC BY 4.0, https://sketchfab.com/3d-models/hoverboard-da45038f128d45b28b8e3d4de1d7faa1
 - Removed before release (anime / film / non-commercial): Kanna Skate, Neon Rider, Retro Flyer.
+- "Low Poly Night City Building Skyline" by 99.Miles, CC BY 4.0 (sketchfab.com/99.Miles)
+- "Street Light" by Algirdas Lalys, CC BY 4.0 (sketchfab.com), replaces the pavement lamp
+- "Billboard" (2 models) by Poly by Google [CC-BY] via Poly Pizza (poly.pizza/m/2Kl87jaGQEB, poly.pizza/m/3ALIEkWNbgR)

@@ -361,6 +361,7 @@ export interface Assets {
   stripe: THREE.Texture;
   trainModel?: THREE.Group; // old fallback models (no longer shipped)
   buildingModel?: THREE.Group;
+  billboards?: Prepped[]; // v178: roof billboards (Poly by Google, CC BY)
   skyline?: Prepped; // v89: far city skyline at the end of the New City road (from the supplied city_pack, cleaned and compressed, 1.8 MB)
 }
 
@@ -702,6 +703,16 @@ export function loadCityAssets(a: Assets): Promise<void> {
       lite(g.scene);
       const p0 = prep(g.scene);
       a.props.push({ ...prep(g.scene, 4.2 / Math.max(p0.w, p0.d), p0.w > p0.d ? Math.PI / 2 : 0), vehicle: true, road: true, only: 'city', siren: 'police' });
+    }));
+    steps.push(cityStep(a, 'skyline', async () => {
+      const g = await gl.loadAsync('models/extra/skyline.glb'); // v178: night skyline with lit windows (99.Miles, CC BY), windows baked into the colour texture
+      lite(g.scene, true);
+      a.skyline = prep(g.scene);
+    }));
+    steps.push(cityStep(a, 'billboards', async () => {
+      const list = await Promise.all(['a', 'b'].map((k) => gl.loadAsync(`models/extra/billboard-${k}.glb`)));
+      list.forEach((g) => lite(g.scene, true));
+      a.billboards = list.map((g) => prep(g.scene));
     }));
     steps.push(loadNewCity(a));
     await Promise.all(steps);
