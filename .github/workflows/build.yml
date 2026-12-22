@@ -22,18 +22,18 @@ jobs:
           ( npx cap sync android
           echo "${{ secrets.KEYSTORE_B64 }}" | base64 -d > "$RUNNER_TEMP/trackoo.jks"
           export KEYSTORE_FILE="$RUNNER_TEMP/trackoo.jks" KEYSTORE_PASSWORD="${{ secrets.KEYSTORE_PASSWORD }}"
-          cd android && chmod +x gradlew && ./gradlew bundleRelease --no-daemon ) 2>&1 | tee "$RUNNER_TEMP/android.log"
+          cd android && chmod +x gradlew && ./gradlew bundleRelease --no-daemon --stacktrace ) 2>&1 | tee "$RUNNER_TEMP/android.log"
       - name: Report error
         if: failure()
         env: { GH_TOKEN: "${{ github.token }}" }
-        run: gh issue create -R ${{ github.repository }} -t "build log" -b "$(grep -E 'rror|FAILED|wrong|not found|Could not|Caused|> ' $RUNNER_TEMP/android.log | head -60 | cut -c1-300)"
+        run: gh issue create -R ${{ github.repository }} -t "build log" -b "$(grep -E "Caused|Exception|build.gradle|Where|What went" $RUNNER_TEMP/android.log | head -40 | cut -c1-300)"
       - name: unused
         if: false
         run: |
           npx cap sync android
           echo "${{ secrets.KEYSTORE_B64 }}" | base64 -d > "$RUNNER_TEMP/trackoo.jks"
           export KEYSTORE_FILE="$RUNNER_TEMP/trackoo.jks" KEYSTORE_PASSWORD="${{ secrets.KEYSTORE_PASSWORD }}"
-          cd android && chmod +x gradlew && ./gradlew bundleRelease --no-daemon
+          cd android && chmod +x gradlew && ./gradlew bundleRelease --no-daemon --stacktrace
       - uses: actions/upload-artifact@v4
         with: { name: trackoo-aab, path: android/app/build/outputs/bundle/release/app-release.aab }
   pages:
