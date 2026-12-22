@@ -364,7 +364,8 @@ export class Player {
   private flickerFlames() {
     for (let i = 0; i < this.flames.length; i++) {
       const k = 0.85 + Math.sin(this.t * 55 + i * 2.1) * 0.18 + Math.random() * 0.22;
-      this.flames[i].scale.set(0.9 + Math.random() * 0.2, k * (this.hover > 0 ? 1.25 : 0.8), 0.9 + Math.random() * 0.2);
+      // v177: fire is bigger and easier to see (x1.8 wide, x1.6 long), also against the dark of the night mode
+      this.flames[i].scale.set(1.8 * (0.9 + Math.random() * 0.2), 1.6 * k * (this.hover > 0 ? 1.25 : 0.8), 1.8 * (0.9 + Math.random() * 0.2));
     }
   }
   private tilt = 0;
