@@ -4,6 +4,8 @@ import { loadAssets, loadRest, loadLater, loadCityAssets } from './assets';
 import { Game } from './game';
 import { loadSave } from './save';
 import { installArt } from './uiart';
+import { installOwnerTap } from './owner';
+installOwnerTap();
 installArt();
 
 import * as THREE from 'three';

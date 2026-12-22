@@ -5,6 +5,7 @@ export interface MissionState { k: MissionKind; target: number; progress: number
 const MISSION_KINDS: MissionKind[] = ['coins', 'dist', 'jumps', 'slides', 'powers'];
 
 import { newQuests, type Quests } from './quests';
+import { isOwner } from './owner';
 import { CHARACTERS } from './player';
 import { BOARDS } from './boards';
 import { BIKES } from './bikes';
@@ -56,9 +57,9 @@ const DEFAULTS: SaveData = {
 };
 
 // v174: owner test mode. ON only when the file .env.local holds VITE_OWNER=1 (keep that file private, never use it for the Play Store build)
-const OWNER = import.meta.env.DEV && import.meta.env.VITE_OWNER === '1'; // never true in a release build
+const DEV_OWNER = import.meta.env.DEV && import.meta.env.VITE_OWNER === '1'; // dev server only
 function ownerUnlock(d: SaveData): SaveData {
-  if (!OWNER) return d;
+  if (!DEV_OWNER && !isOwner()) return d;
   return {
     ...d, coins: 9999999, tokens: 99999, diamonds: 99999,
     unlockedChars: CHARACTERS.map((c) => c.id), ownedMaps: ['city'], ownedDogs: DOG_SKINS.map((x) => x.id),
