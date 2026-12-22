@@ -1,0 +1,25 @@
+{
+  "name": "trackoo",
+  "version": "0.2.1",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host",
+    "build": "vite build && node scripts/make-precache.mjs",
+    "preview": "vite preview --host",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@capacitor/android": "^8.7.1",
+    "@capacitor/core": "^8.7.1",
+    "firebase": "^12.19.0",
+    "three": "0.170.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.7.1",
+    "@types/three": "0.170.0",
+    "rollup": "4.24.0",
+    "typescript": "5.6.3",
+    "vite": "5.4.11"
+  }
+}

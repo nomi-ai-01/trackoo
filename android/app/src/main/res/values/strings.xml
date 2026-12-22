@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Trackoo</string>
+    <string name="title_activity_main">Trackoo</string>
+    <string name="package_name">com.naumanali.trackoo</string>
+    <string name="custom_url_scheme">com.naumanali.trackoo</string>
+</resources>

@@ -1,0 +1,33 @@
+name: Build
+on: { push: { branches: [main] }, workflow_dispatch: {} }
+permissions: { contents: read, pages: write, id-token: write }
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - run: npm ci
+      - run: npm run build
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: dist }
+      - name: Android bundle
+        env:
+          VERSION_CODE: ${{ github.run_number }}
+        run: |
+          npx cap sync android
+          echo "${{ secrets.KEYSTORE_B64 }}" | base64 -d > "$RUNNER_TEMP/trackoo.jks"
+          export KEYSTORE_FILE="$RUNNER_TEMP/trackoo.jks" KEYSTORE_PASSWORD="${{ secrets.KEYSTORE_PASSWORD }}"
+          cd android && chmod +x gradlew && ./gradlew bundleRelease --no-daemon
+      - uses: actions/upload-artifact@v4
+        with: { name: trackoo-aab, path: android/app/build/outputs/bundle/release/app-release.aab }
+  pages:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: { name: github-pages, url: "${{ steps.d.outputs.page_url }}" }
+    steps:
+      - id: d
+        uses: actions/deploy-pages@v4
