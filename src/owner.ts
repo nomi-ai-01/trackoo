@@ -40,7 +40,13 @@ export function isOwner(): boolean {
 export function installOwnerTap() {
   let taps = 0, last = 0;
   document.addEventListener('click', (e) => {
-    if (!(e.target as HTMLElement | null)?.closest?.('.coinchip')) return;
+    // the coin counter or the version label: found by position, so it works even if an overlay sits on top of them
+    const me = e as MouseEvent;
+    const hit = ['.coinchip', '#build-ver'].some((q) => {
+      const r = document.querySelector(q)?.getBoundingClientRect();
+      return !!r && r.width > 0 && me.clientX >= r.left - 8 && me.clientX <= r.right + 8 && me.clientY >= r.top - 8 && me.clientY <= r.bottom + 8;
+    });
+    if (!hit) return;
     const now = Date.now();
     taps = now - last < 1500 ? taps + 1 : 1; last = now;
     if (taps < 7) return;
