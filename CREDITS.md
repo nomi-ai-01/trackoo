@@ -46,6 +46,8 @@ Licence texts: https://creativecommons.org/licenses/by/4.0 and https://creativec
 - "Z-3 Jetpack" - wewwuworks
 
 ## Added for release
-- Also CC BY 4.0 (Sketchfab): kabukidanshii, Comrade1280, Murat Akdan, mk2design, Loïc Norgeot, KING MUFFIN, AGN3dartist, 00amza, wasimnir, ade_11, Miguelangelo Rosario, AlienDev, wewwuworks, iZnoGouD, JadedDesign, carocrazy132, Olyona Kuznetsova, Rohit3Dasset.
+- Also CC BY 4.0 (Sketchfab): kabukidanshii, Comrade1280, Murat Akdan, mk2design, Loïc Norgeot, AGN3dartist, 00amza, wasimnir, ade_11, Miguelangelo Rosario, AlienDev, wewwuworks, iZnoGouD, JadedDesign, carocrazy132, Olyona Kuznetsova, Rohit3Dasset.
 - Other: Kit by OP Studios. Kenney (CC0). Mixamo (Adobe). Pictures: Vecteezy.com. Some props from Poly Pizza (poly.pizza, CC0 / CC BY). Some characters made with Tripo AI. Sounds: Pixabay.
 - Removed before release because the author was not known: ghetto houses, building pack, New City skyline.
+- Hoverboard "Caution Glide": "Hoverboard" by mpyles (https://sketchfab.com/mpyles), CC BY 4.0, https://sketchfab.com/3d-models/hoverboard-da45038f128d45b28b8e3d4de1d7faa1
+- Removed before release (anime / film / non-commercial): Kanna Skate, Neon Rider, Retro Flyer.

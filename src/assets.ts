@@ -58,7 +58,7 @@ const EXTRA_BUILDINGS: [string, 'city', 'city'?][] = [
 
 // Kenney City Kit (Commercial + Industrial) buildings: public/models/commercial/ and public/models/industrial/
 const CITY_KIT_BUILDINGS: string[] = [
-  ...['a', 'b', 'd', 'g', 'i', 'k', 'm', 'skyscraper-a', 'skyscraper-c'].map((n) => `commercial/building-${n}`),
+  ...['a', 'b', 'd', 'e', 'g', 'h', 'i', 'j', 'k', 'm', 'skyscraper-a', 'skyscraper-b', 'skyscraper-c', 'skyscraper-d', 'skyscraper-e'].map((n) => `commercial/building-${n}`),
   ...['a', 'c', 'e', 'g', 'k', 'o'].map((n) => `industrial/building-${n}`),
 ];
 
