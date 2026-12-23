@@ -121,7 +121,7 @@ export function showOverDog(id: string, bark: () => void) {
   box.id = 'overDog';
   mid.before(box);
   requestAnimationFrame(() => {
-    freeOver = dogView(box, id);
+    freeOver = dogView(box, id, true);
     bark();
     const seen = new MutationObserver(() => {
       if (!over.classList.contains('hidden')) return;

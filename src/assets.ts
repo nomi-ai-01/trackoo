@@ -504,6 +504,17 @@ async function addExtraBuildings(gl: GLTFLoader, out: BuildingTpl[]) {
   );
 }
 
+/** v181: roof billboards (Poly by Google, CC BY): 78 KB, used on every map */
+async function loadBillboards(gl: GLTFLoader, a: Assets) {
+  try {
+    const list = await Promise.all(['a', 'b'].map((k) => gl.loadAsync(`models/extra/billboard-${k}.glb`)));
+    list.forEach((g) => lite(g.scene, true));
+    a.billboards = list.map((g) => prep(g.scene));
+  } catch (e) {
+    console.warn('[Assets] billboards missing', e);
+  }
+}
+
 async function addCityKit(gl: GLTFLoader, out: BuildingTpl[]) {
   await Promise.all(
     CITY_KIT_BUILDINGS.map(async (n) => {
@@ -621,6 +632,7 @@ export async function loadLater(a: Assets, wantCity = false): Promise<void> {
     loadTrees(gl).then((t) => { a.trees.push(...t); }),
     addExtraBuildings(gl, a.buildings),
     addCityKit(gl, a.buildings),
+    loadBillboards(gl, a),
     loadWorldPieces(gl, a),
   ]);
   if (wantCity) await loadCityAssets(a);
@@ -708,11 +720,6 @@ export function loadCityAssets(a: Assets): Promise<void> {
       const g = await gl.loadAsync('models/extra/skyline.glb'); // v178: night skyline with lit windows (99.Miles, CC BY), windows baked into the colour texture
       lite(g.scene, true);
       a.skyline = prep(g.scene);
-    }));
-    steps.push(cityStep(a, 'billboards', async () => {
-      const list = await Promise.all(['a', 'b'].map((k) => gl.loadAsync(`models/extra/billboard-${k}.glb`)));
-      list.forEach((g) => lite(g.scene, true));
-      a.billboards = list.map((g) => prep(g.scene));
     }));
     steps.push(loadNewCity(a));
     await Promise.all(steps);

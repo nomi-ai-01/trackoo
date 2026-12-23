@@ -12,6 +12,7 @@ function partGeo(p: TrackPart): THREE.BufferGeometry {
 import { C } from './config';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Assets, BuildingTpl, Prepped, PropTpl } from './assets';
+import { windowPlane, lampGlow, bulbMat } from './night';
 
 /** Endless scrolling Trackoo: railway tracks, buildings, palms, wires, gantry sign, landmarks. */
 export class World {
@@ -34,6 +35,7 @@ export class World {
   private darkMat = new THREE.MeshLambertMaterial({ color: 0x3b3f45 });
   private grayMat = new THREE.MeshLambertMaterial({ color: 0x7c8187 });
   private poleGeo = new THREE.CylinderGeometry(0.14, 0.2, 9, 6);
+  private bulbGeo = new THREE.SphereGeometry(0.22, 8, 6);
   private armGeo = new THREE.BoxGeometry(10.8, 0.18, 0.18);
   private wireMat = new THREE.LineBasicMaterial({ color: 0x1d1d1d, transparent: true });
   /** v35: the overhead wires fade out when the camera is as high as they are (on a train roof / jumping): they used to cut through the picture */
@@ -341,6 +343,11 @@ export class World {
     arm.position.set(0, 8.7, 0);
     g.add(arm);
     rail_poles.push(arm);
+    for (const s of [-1, 1]) { // v181: a lamp under each end of the arm (lit at night)
+      const bulb = new THREE.Mesh(this.bulbGeo, bulbMat); bulb.position.set(s * 4.7, 8.45, 0); g.add(bulb);
+      const glow = lampGlow(5.5); glow.position.copy(bulb.position); g.add(glow);
+      rail_poles.push(bulb, glow);
+    }
     g.userData.railPoles = rail_poles; // v115: railway electric poles + arm: Trackoo rail only
     for (const o of rail_poles) o.visible = this.mapId !== 'city';
     const wires = new THREE.LineSegments(this.wireGeo, this.wireMat);
@@ -445,7 +452,9 @@ export class World {
           dyn.add(b);
           // v178: some New City roofs carry a billboard (facing the tracks, like the facade)
           const bbs = this.assetsRef?.billboards;
-          if (this.mapId === 'city' && t.kind === 'city' && bbs?.length && Math.random() < 0.3) {
+          // v181: lit windows on the facade (night only), and billboards on the flat roofs of every map
+          const wp = windowPlane(t.w, t.h * 0.9, t.w * Math.max(sc, sx), t.h * sc * stretch * 0.9); wp.position.set(0, t.h * 0.47, t.d / 2 + 0.04 / sc); b.add(wp);
+          if (t.kind === 'city' && bbs?.length && Math.random() < 0.3) {
             const bb = bbs[Math.floor(Math.random() * bbs.length)].obj.clone(true);
             bb.scale.setScalar(1.5);
             bb.position.set(b.position.x, t.h * sc * stretch, zz);
@@ -507,6 +516,7 @@ export class World {
         o.position.set(s * 5.6, 0.03, z);
         o.rotation.y = name === 'lamp' ? (s > 0 ? Math.PI : 0) : name === 'tree' ? Math.random() * Math.PI * 2 : name === 'bench' || name === 'cycle' ? (name === 'bench' ? -s : 1) * Math.PI / 2 : 0;
         if (name === 'tree') o.scale.setScalar(0.8 + Math.random() * 0.15);
+        if (name === 'lamp') { const gl = lampGlow(4.5); gl.position.set(0.9, 2.7, 0); o.add(gl); } // v181: the lamp head glows at night
         dyn.add(o);
       };
       put('tree', first, -6);

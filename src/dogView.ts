@@ -5,7 +5,8 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 import { dogSkin } from './dogSkins';
 
 /** Draws into `box`; returns a function that frees everything. */
-export function dogView(box: HTMLElement, id: string): () => void {
+/** `ground`: the dog is drawn bigger and stands on the bottom edge of the box (game over screen: next to the runner's feet) */
+export function dogView(box: HTMLElement, id: string, ground = false): () => void {
   let r: THREE.WebGLRenderer;
   try { r = new THREE.WebGLRenderer({ antialias: true, alpha: true }); } catch { return () => {}; }
   const w = box.clientWidth || 300, h = box.clientHeight || 260;
@@ -20,9 +21,10 @@ export function dogView(box: HTMLElement, id: string): () => void {
   new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).load(dogSkin(id).file, (g) => {
     if (dead) return;
     const m = g.scene, size = new THREE.Box3().setFromObject(m).getSize(new THREE.Vector3());
-    m.scale.setScalar(1.6 / Math.max(size.x, size.y, size.z));
+    m.scale.setScalar((ground ? 2.3 : 1.6) / Math.max(size.x, size.y, size.z));
     const c = new THREE.Box3().setFromObject(m).getCenter(new THREE.Vector3());
     m.position.sub(c);
+    if (ground) m.position.y += -0.98 - new THREE.Box3().setFromObject(m).min.y; // feet on the lower edge
     const turn = new THREE.Group(); turn.add(m); turn.rotation.y = 0.7; scene.add(turn);
     m.traverse((o) => {
       o.frustumCulled = false;

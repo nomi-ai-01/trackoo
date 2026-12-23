@@ -1,4 +1,5 @@
 /** v77: Lucky Spin (one free spin a day) and the day / night / rain button on the home screen. */
+import { setNight } from './night';
 import * as THREE from 'three';
 import { writeSave } from './save';
 import { claimFx } from './claim';
@@ -302,6 +303,7 @@ export function installExtras(game: unknown) {
     const want = document.body.classList.contains('stage-on') && g.state === 'menu' && g.menuTab === 'characters' ? 'day' : mode;
     if (want !== applied) {
       applied = want;
+      setNight(applied === 'night'); // v181: lit windows and lamps
       const t = tint[want];
       scene.background = t ? new THREE.Color(t.sky) : daySky.clone();
       fog.color.set(t ? t.sky : dayFog);
