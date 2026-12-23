@@ -78,7 +78,8 @@ function kid(id: string, name: string, ks: number, zs: number, gs: number, file 
     jumpLand: 0.73,
     dieStart: 0,
     flattenJump: true,
-    hipScale: { run: ks, jump: ks, stumble: ks, fly: zs, kick: ns, slide: ns, die: ns, defeated: ns, fall: gs, land: gs, ride: gs, hit: ks * 0.938, idle: ns, board: ns },
+    // v179: fly x0.889: the new Flying.fbx clip has its hips at 0.9 (the old Fly.fbx 0.8)
+    hipScale: { run: ks, jump: ks, stumble: ks, fly: zs * 0.889, kick: ns, slide: ns, die: ns, defeated: ns, fall: gs, land: gs, ride: gs, hit: ks * 0.938, idle: ns, board: ns },
     clips: [
       ['idle', '../shared/idle2.json'], // v84: the new Idle (Mixamo) for every hero
       ['hit', '../shared/Die.fbx'], // v103: falls where he was hit, no jump back
@@ -700,7 +701,8 @@ export class Player {
 
   private applyJetpackPose(dt: number) {
     this.flyHandBlend += (((this.hover > 0 && this.alive) ? 1 : 0) - this.flyHandBlend) * (1 - Math.exp(-dt * 8));
-    if (this.flyHandBlend > 0.001) for (const h of this.flyHands) h.bone.quaternion.slerp(h.bind, h.w * this.flyHandBlend);
+    if (this.flyHandBlend > 0.001 && !this.actions.fly) for (const h of this.flyHands) // v179: the new Flying.fbx clip has proper hands, so the clean-hands override is only used when no clip plays
+       h.bone.quaternion.slerp(h.bind, h.w * this.flyHandBlend);
     const target = this.hover > 0 && this.alive && !this.actions.fly ? 1 : 0; // no procedural pose when a real clip plays
     this.jetpackBlend += (target - this.jetpackBlend) * (1 - Math.exp(-dt * 5.5));
     if (this.jetpackBlend < 0.001) {
