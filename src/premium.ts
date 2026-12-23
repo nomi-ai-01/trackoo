@@ -12,8 +12,10 @@ export function recordRun(id: number, s: number, c: number) {
   const d = load();
   d.top = [...d.top.filter((r) => r.id !== id), { id, s, c }].sort((a, b) => b.s - a.s).slice(0, 10);
   d.runs[id] = c;
-  setTimeout(() => { cloudWrite().catch(() => { /* offline: saved after the next run */ }); }, 1500);
-  sendScore(d.top[0]?.s ?? s).catch(() => { /* offline: sent with the next run */ });
+  if (!__GD__) {
+    setTimeout(() => { cloudWrite().catch(() => { /* offline: saved after the next run */ }); }, 1500);
+    sendScore(d.top[0]?.s ?? s).catch(() => { /* offline: sent with the next run */ });
+  }
   try { localStorage.setItem(KEY, JSON.stringify(d)); } catch { /* storage full or blocked */ }
 }
 export function initPremium() {
@@ -46,8 +48,7 @@ html body #daily button{background:linear-gradient(#779ef4,#1e469f 55%,#112960)!
     page.innerHTML = `<button>BACK</button><h2>MY BEST RUNS</h2>${d.top.map((r, i) => `<div class="row"><b>${['🥇', '🥈', '🥉'][i] ?? '#' + (i + 1)}</b><b>${r.s.toLocaleString()}</b><span>${r.c} coins</span></div>`).join('') || '<div class="row">Play a run first</div>'}<h2>ACHIEVEMENTS</h2>${goals.map(([n, v, t]) => `<div class="row${v >= t ? '' : ' lock'}"><b>${v >= t ? '⭐' : '🔒'} ${n}</b><span>${Math.min(v, t).toLocaleString()}/${t.toLocaleString()}</span></div>`).join('')}`;
     page.querySelector('button')!.onclick = () => page.remove();
     document.body.append(page);
-    addOnline(page, best);
-    cloudBox(page);
+    if (!__GD__) { addOnline(page, best); cloudBox(page); } // GameDistribution: no logins or online data
   };
 }
 

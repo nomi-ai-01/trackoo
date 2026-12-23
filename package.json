@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite --host",
     "build": "vite build && node scripts/make-precache.mjs",
+    "build:gd": "GD=1 vite build --outDir dist-gd --emptyOutDir",
     "preview": "vite preview --host",
     "typecheck": "tsc --noEmit"
   },

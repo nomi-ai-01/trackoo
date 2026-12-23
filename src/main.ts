@@ -5,7 +5,7 @@ import { Game } from './game';
 import { loadSave } from './save';
 import { installArt } from './uiart';
 import { installOwnerTap } from './owner';
-installOwnerTap();
+if (!__GD__) installOwnerTap();
 installArt();
 
 import * as THREE from 'three';
@@ -39,7 +39,7 @@ const bar = document.getElementById('loadbar')!;
 // v142: registered later (see registerSw below): its 31 MB offline download used to compete with the game's own files on slow mobile data
 let swDone = false;
 function registerSw() {
-  if (swDone || !('serviceWorker' in navigator) || 'Capacitor' in window || location.protocol === 'file:') return;
+  if (swDone || __GD__ || !('serviceWorker' in navigator) || 'Capacitor' in window || location.protocol === 'file:') return;
   swDone = true;
   navigator.serviceWorker.register('./sw.js').catch((e) => console.warn('[SW] register failed', e));
 }

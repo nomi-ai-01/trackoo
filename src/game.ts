@@ -9,6 +9,7 @@ import { makeOwnerStage, OLD_STAGE } from './ownerStage';
 import { renderOffers, type Boost } from './offers';
 import { bumpQuests, renderQuests } from './quests';
 import { setLanguage } from './i18n';
+import { gdBind, gdPreroll, gdMidroll } from './gd';
 import * as THREE from 'three';
 import { C } from './config';
 import type { Assets } from './assets';
@@ -266,6 +267,15 @@ export class Game {
     this.applyQuality(this.save.quality);
     audio.setMuted(!this.save.soundEnabled);
     audio.setMusicEnabled(this.save.musicEnabled);
+    if (__GD__) {
+      // SDK_GAME_PAUSE: stop and mute everything. SDK_GAME_START: sound comes back, but the run only continues when the player taps RESUME
+      gdBind({
+        pause: () => { if (this.state === 'run' && !this.paused) this.setPaused(true); audio.setMuted(true); audio.suspend(); },
+        start: () => { audio.setMuted(!this.save.soundEnabled); if (!(this.state === 'run' && this.paused)) audio.resume(); },
+      });
+      const q = (window as unknown as { __gdQ?: { name?: string }[] }).__gdQ; // events that came before the game was ready
+      q?.forEach((e) => (window as unknown as { __gdEvent: (e: unknown) => void }).__gdEvent(e));
+    }
     this.resize();
     this.bindInput();
     this.bindUi();
@@ -500,12 +510,12 @@ export class Game {
       if (this.picking || !this.ready) return; // character / trains still loading
       audio.unlock();
       if (!this.isOwned(this.player.charId)) { this.buyChar(); return; }
-      this.requestStartGame();
+      if (__GD__) gdPreroll(() => this.requestStartGame()); else this.requestStartGame(); // GameDistribution: preroll on the Play click
     };
     $('tutorialBtn')?.addEventListener('click', () => { this.save.tutorialSeen = true; writeSave(this.save); this.show('tutorial', false); this.startGame(); });
-    $('retryBtn').onclick = () => this.startGame();
+    $('retryBtn').onclick = () => { if (__GD__) gdMidroll(() => this.startGame()); else this.startGame(); }; // natural break: midroll at most every 2 min
     $('reviveBtn').onclick = () => this.revive();
-    $('homeBtn').onclick = () => this.toMenu();
+    $('homeBtn').onclick = () => { if (__GD__) gdMidroll(() => this.toMenu()); else this.toMenu(); };
     $('pauseBtn').onclick = () => this.setPaused(true);
     $('resumeBtn').onclick = () => this.resumeWithCountdown();
     $('dailyClaim').onclick = () => this.claimDaily();
@@ -568,6 +578,7 @@ export class Game {
 
   private bindSettings() {
     const lang = $('langSelect') as HTMLSelectElement, ctl = $('controlSelect') as HTMLSelectElement;
+    if (__GD__) { this.save.language = 'en'; (lang.closest('label') ?? lang).setAttribute('style', 'display:none'); } // GameDistribution: English only
     lang.value = this.save.language; ctl.value = this.save.controls; setLanguage(this.save.language);
     lang.onchange = () => { this.save.language = lang.value === 'ur' ? 'ur' : 'en'; setLanguage(this.save.language); writeSave(this.save); };
     ctl.onchange = () => { this.save.controls = ctl.value === 'tap' ? 'tap' : 'swipe'; writeSave(this.save); };
