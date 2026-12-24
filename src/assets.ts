@@ -1,4 +1,6 @@
 import { BOARDS } from './boards';
+import { registerNight } from './night';
+import { adPlane, startAds } from './ads';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
@@ -362,6 +364,7 @@ export interface Assets {
   trainModel?: THREE.Group; // old fallback models (no longer shipped)
   buildingModel?: THREE.Group;
   billboards?: Prepped[]; // v178: roof billboards (Poly by Google, CC BY)
+  lampara?: Prepped; // v182: street lamp beside the rails (supplied model)
   skyline?: Prepped; // v89: far city skyline at the end of the New City road (from the supplied city_pack, cleaned and compressed, 1.8 MB)
 }
 
@@ -504,12 +507,30 @@ async function addExtraBuildings(gl: GLTFLoader, out: BuildingTpl[]) {
   );
 }
 
+/** v182: the supplied street lamp (lampara.fbx, converted): beside the rails on the Trackoo rail map */
+async function loadLampara(gl: GLTFLoader, a: Assets) {
+  try {
+    const g = await gl.loadAsync('models/extra/lampara.glb');
+    lite(g.scene, true);
+    a.lampara = prep(g.scene);
+  } catch (e) {
+    console.warn('[Assets] lampara missing', e);
+  }
+}
+
 /** v181: roof billboards (Poly by Google, CC BY): 78 KB, used on every map */
 async function loadBillboards(gl: GLTFLoader, a: Assets) {
   try {
     const list = await Promise.all(['a', 'b'].map((k) => gl.loadAsync(`models/extra/billboard-${k}.glb`)));
     list.forEach((g) => lite(g.scene, true));
-    a.billboards = list.map((g) => prep(g.scene));
+    a.billboards = list.map((g, i) => {
+      const p = prep(g.scene);
+      // the running advert on both faces of the board (front and back plane of the panel; measured from the models)
+      const faces = i === 0 ? [[0.49, false], [0.37, true]] : [[-0.07, false], [-0.22, true]];
+      for (const [z, flip] of faces) p.obj.add(adPlane(z as number, flip as boolean));
+      return p;
+    });
+    startAds();
   } catch (e) {
     console.warn('[Assets] billboards missing', e);
   }
@@ -521,6 +542,7 @@ async function addCityKit(gl: GLTFLoader, out: BuildingTpl[]) {
       try {
         const g = await gl.loadAsync(`models/${n}.glb`);
         lite(g.scene);
+        registerNight(g.scene); // v182: its windows light up at night
         out.push({ ...prep(g.scene, 1, Math.PI), kind: 'city' }); // v129: Kenney city-kit facades (door, shopfront) are on -z: turn them to +z
       } catch (e) {
         console.warn('[Assets] city kit building missing:', n, e);
@@ -633,6 +655,7 @@ export async function loadLater(a: Assets, wantCity = false): Promise<void> {
     addExtraBuildings(gl, a.buildings),
     addCityKit(gl, a.buildings),
     loadBillboards(gl, a),
+    loadLampara(gl, a),
     loadWorldPieces(gl, a),
   ]);
   if (wantCity) await loadCityAssets(a);

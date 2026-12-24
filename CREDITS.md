@@ -54,3 +54,5 @@ Licence texts: https://creativecommons.org/licenses/by/4.0 and https://creativec
 - "Low Poly Night City Building Skyline" by 99.Miles, CC BY 4.0 (sketchfab.com/99.Miles)
 - "Street Light" by Algirdas Lalys, CC BY 4.0 (sketchfab.com), replaces the pavement lamp
 - "Billboard" (2 models) by Poly by Google [CC-BY] via Poly Pizza (poly.pizza/m/2Kl87jaGQEB, poly.pizza/m/3ALIEkWNbgR)
+- Lamp post (ornate double lantern) by rbossert, CGTrader free model (simplified); street lamp "lampara" (supplied model, simplified)
+- Billboard adverts are drawn in the game (our own game ads)

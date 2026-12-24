@@ -12,7 +12,7 @@ function partGeo(p: TrackPart): THREE.BufferGeometry {
 import { C } from './config';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Assets, BuildingTpl, Prepped, PropTpl } from './assets';
-import { windowPlane, lampGlow, bulbMat } from './night';
+
 
 /** Endless scrolling Trackoo: railway tracks, buildings, palms, wires, gantry sign, landmarks. */
 export class World {
@@ -35,7 +35,6 @@ export class World {
   private darkMat = new THREE.MeshLambertMaterial({ color: 0x3b3f45 });
   private grayMat = new THREE.MeshLambertMaterial({ color: 0x7c8187 });
   private poleGeo = new THREE.CylinderGeometry(0.14, 0.2, 9, 6);
-  private bulbGeo = new THREE.SphereGeometry(0.22, 8, 6);
   private armGeo = new THREE.BoxGeometry(10.8, 0.18, 0.18);
   private wireMat = new THREE.LineBasicMaterial({ color: 0x1d1d1d, transparent: true });
   /** v35: the overhead wires fade out when the camera is as high as they are (on a train roof / jumping): they used to cut through the picture */
@@ -343,11 +342,8 @@ export class World {
     arm.position.set(0, 8.7, 0);
     g.add(arm);
     rail_poles.push(arm);
-    for (const s of [-1, 1]) { // v181: a lamp under each end of the arm (lit at night)
-      const bulb = new THREE.Mesh(this.bulbGeo, bulbMat); bulb.position.set(s * 4.7, 8.45, 0); g.add(bulb);
-      const glow = lampGlow(5.5); glow.position.copy(bulb.position); g.add(glow);
-      rail_poles.push(bulb, glow);
-    }
+    const lp = this.assetsRef?.lampara; // v182: real street lamps (the supplied lampara model) beside the rails
+    if (lp) for (const s of [-1, 1]) { const l = lp.obj.clone(true); l.position.set(s * 6.0, 0, 4.2); g.add(l); rail_poles.push(l); }
     g.userData.railPoles = rail_poles; // v115: railway electric poles + arm: Trackoo rail only
     for (const o of rail_poles) o.visible = this.mapId !== 'city';
     const wires = new THREE.LineSegments(this.wireGeo, this.wireMat);
@@ -437,6 +433,17 @@ export class World {
       if (this.tpls.length) {
         // two slots (12 m each) per side; the facade (+z side of every model) turns towards the tracks
         for (const zz of [-6, 6]) {
+          // v182: now and then a free-standing billboard takes the place of a building (every map), its face turned to the tracks
+          const bbs0 = this.assetsRef?.billboards;
+          if (bbs0?.length && Math.random() < 0.16) {
+            const bb = bbs0[Math.floor(Math.random() * bbs0.length)].obj.clone(true);
+            bb.scale.setScalar(1.7);
+            bb.position.set(s * (9.2 + 1.4 * 1.7), 0, zz + (Math.random() - 0.5) * 3);
+            bb.rotation.y = s < 0 ? Math.PI / 2 : -Math.PI / 2;
+            bb.userData.bld = true;
+            dyn.add(bb);
+            continue;
+          }
           const t = this.nextBuilding();
           let sc = (10.5 + Math.random() * 1.5) / t.w; // width along the track
           sc = Math.min(sc, 9 / t.d); // not too deep
@@ -452,11 +459,10 @@ export class World {
           dyn.add(b);
           // v178: some New City roofs carry a billboard (facing the tracks, like the facade)
           const bbs = this.assetsRef?.billboards;
-          // v181: lit windows on the facade (night only), and billboards on the flat roofs of every map
-          const wp = windowPlane(t.w, t.h * 0.9, t.w * Math.max(sc, sx), t.h * sc * stretch * 0.9); wp.position.set(0, t.h * 0.47, t.d / 2 + 0.04 / sc); b.add(wp);
-          if (t.kind === 'city' && bbs?.length && Math.random() < 0.3) {
+          // v182: billboards on the flat roofs of every map
+          if (t.kind === 'city' && bbs?.length && Math.random() < 0.45) {
             const bb = bbs[Math.floor(Math.random() * bbs.length)].obj.clone(true);
-            bb.scale.setScalar(1.5);
+            bb.scale.setScalar(2.1);
             bb.position.set(b.position.x, t.h * sc * stretch, zz);
             bb.rotation.y = b.rotation.y;
             bb.userData.bld = true;
@@ -514,9 +520,8 @@ export class World {
         if (!t) return;
         const o = t.clone(true);
         o.position.set(s * 5.6, 0.03, z);
-        o.rotation.y = name === 'lamp' ? (s > 0 ? Math.PI : 0) : name === 'tree' ? Math.random() * Math.PI * 2 : name === 'bench' || name === 'cycle' ? (name === 'bench' ? -s : 1) * Math.PI / 2 : 0;
+        o.rotation.y = name === 'lamp' ? 0 : name === 'tree' ? Math.random() * Math.PI * 2 : name === 'bench' || name === 'cycle' ? (name === 'bench' ? -s : 1) * Math.PI / 2 : 0;
         if (name === 'tree') o.scale.setScalar(0.8 + Math.random() * 0.15);
-        if (name === 'lamp') { const gl = lampGlow(4.5); gl.position.set(0.9, 2.7, 0); o.add(gl); } // v181: the lamp head glows at night
         dyn.add(o);
       };
       put('tree', first, -6);

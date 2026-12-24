@@ -283,21 +283,10 @@ export class Spawner {
     this.menuMode = true;
     this.menuPassT = 2;
     // v26: one parked train right behind the runner (his own track, nose 9 m away) and one on the right-hand track standing a little ahead of him
-    if (this.cityMode) {
-      this.addTrain(C.LANES[1], -9 - 22, 7.2, 'br', 0);
-      this.addTrain(C.LANES[0], -14 - 22, 7.2, 'br', 0); // v28: more trains in the menu: left track
-      this.addTrain(C.LANES[1], -58 - 22, 7.2, 'br', 0); // and a second one further back on the runner's track
-    } else {
-      // v181: one train stands across all the tracks right behind the runner: its painted side (the TRACKOO graffiti) faces the camera
-      const g = this.makeTrainObj(16, 'br');
-      g.scale.x = C.LANE_K * C.TRAIN_K;
-      this.place(g, 0, -17);
-      g.rotation.y = Math.PI / 2;
-      g.position.x = 0;
-      this.obstacles.push({ kind: 'train', x: 0, z: -17, pz: -17, len: 2.6, hw: 8, y0: 0.4, y1: 3.6, vz: 0, walk: false, obj: g });
-      this.addTrain(C.LANES[0], -44 - 22, 44, 'br', 0); // further trains stand beyond it
-      this.addTrain(C.LANES[1], -70 - 22, 44, 'br', 0);
-    }
+    this.addTrain(C.LANES[1], -9 - 22, this.cityMode ? 7.2 : 44, 'br', 0);
+    // v182: the painted (TRACKOO) train stands close beside the runner on the right track, so its side is big on the screen
+    this.addTrain(C.LANES[2], 2 - 22, this.cityMode ? 7.2 : 44, 'br', 0);
+    this.addTrain(C.LANES[1], -58 - 22, this.cityMode ? 7.2 : 44, 'br', 0); // and a second one further back on the runner's track
   }
 
   update(dz: number, dt: number, dist: number, speed: number) {

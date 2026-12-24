@@ -21,7 +21,7 @@ export function dogView(box: HTMLElement, id: string, ground = false): () => voi
   new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).load(dogSkin(id).file, (g) => {
     if (dead) return;
     const m = g.scene, size = new THREE.Box3().setFromObject(m).getSize(new THREE.Vector3());
-    m.scale.setScalar((ground ? 2.3 : 1.6) / Math.max(size.x, size.y, size.z));
+    m.scale.setScalar((ground ? 1.9 : 1.6) / Math.max(size.x, size.y, size.z));
     const c = new THREE.Box3().setFromObject(m).getCenter(new THREE.Vector3());
     m.position.sub(c);
     if (ground) m.position.y += -0.98 - new THREE.Box3().setFromObject(m).min.y; // feet on the lower edge
