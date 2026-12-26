@@ -97,6 +97,7 @@ function lite(root: THREE.Object3D, unlit = false, lift = false) {
       if (lift && !s.map && params.color.r + params.color.g + params.color.b < 0.45) params.color.set(0x6b7482); // v125: buildings never render pitch black
       if (s.map) s.map.colorSpace = THREE.SRGBColorSpace; // v125: keep imported vehicle/building textures from rendering too dark
       c = unlit ? new THREE.MeshBasicMaterial(params) : new THREE.MeshLambertMaterial(params);
+      c.name = mt.name; // v183: the night lights find the window glass by its name
       cache.set(mt, c);
     }
     return c;
@@ -499,6 +500,7 @@ async function addExtraBuildings(gl: GLTFLoader, out: BuildingTpl[]) {
         const g = await gl.loadAsync(`models/extra/${n}.glb`);
         lite(g.scene);
         if (n === 'city-red') repairNewCityFallbackMaterials(g.scene);
+        registerNight(g.scene); // v183: glass of the windows lights up at night
         out.push({ ...prep(g.scene, 1, n.startsWith('ghetto-') ? Math.PI : 0), kind, ...(only ? { only } : {}) }); // v129: ghetto houses have their facade on -z in the file: turn it to +z (checked on a 4-side render)
       } catch (e) {
         console.warn('[Assets] building missing:', n, e);

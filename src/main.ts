@@ -62,6 +62,7 @@ window.setTimeout(() => {
       bar.style.width = Math.round(p * 100) + '%';
     });
     const game = new Game(document.getElementById('app')!, assets);
+    if (import.meta.env.VITE_DEBUG) { (window as unknown as { __g: Game; __city: () => Promise<void> }).__g = game; (window as unknown as { __city: () => Promise<void> }).__city = () => loadCityAssets(assets); } // test builds only
     await game.init();
     if (/[?&]debug=1/.test(location.search)) (window as unknown as { __game: unknown }).__game = game; // test hook only with ?debug=1
     document.body.classList.add('ready');

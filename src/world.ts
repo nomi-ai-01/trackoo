@@ -12,6 +12,8 @@ function partGeo(p: TrackPart): THREE.BufferGeometry {
 import { C } from './config';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Assets, BuildingTpl, Prepped, PropTpl } from './assets';
+import { lightPool } from './night';
+import { varyAds } from './ads';
 
 
 /** Endless scrolling Trackoo: railway tracks, buildings, palms, wires, gantry sign, landmarks. */
@@ -343,7 +345,7 @@ export class World {
     g.add(arm);
     rail_poles.push(arm);
     const lp = this.assetsRef?.lampara; // v182: real street lamps (the supplied lampara model) beside the rails
-    if (lp) for (const s of [-1, 1]) { const l = lp.obj.clone(true); l.position.set(s * 6.0, 0, 4.2); g.add(l); rail_poles.push(l); }
+    if (lp) for (const s of [-1, 1]) { const l = lp.obj.clone(true); l.position.set(s * 6.0, 0, 4.2); const pl = lightPool(3.8); pl.position.set(-s * 2.0, 0.16, 0); l.add(pl); g.add(l); rail_poles.push(l); } // v183: its light falls on the ground
     g.userData.railPoles = rail_poles; // v115: railway electric poles + arm: Trackoo rail only
     for (const o of rail_poles) o.visible = this.mapId !== 'city';
     const wires = new THREE.LineSegments(this.wireGeo, this.wireMat);
@@ -437,6 +439,7 @@ export class World {
           const bbs0 = this.assetsRef?.billboards;
           if (bbs0?.length && Math.random() < 0.16) {
             const bb = bbs0[Math.floor(Math.random() * bbs0.length)].obj.clone(true);
+            varyAds(bb);
             bb.scale.setScalar(1.7);
             bb.position.set(s * (9.2 + 1.4 * 1.7), 0, zz + (Math.random() - 0.5) * 3);
             bb.rotation.y = s < 0 ? Math.PI / 2 : -Math.PI / 2;
@@ -462,6 +465,7 @@ export class World {
           // v182: billboards on the flat roofs of every map
           if (t.kind === 'city' && bbs?.length && Math.random() < 0.45) {
             const bb = bbs[Math.floor(Math.random() * bbs.length)].obj.clone(true);
+            varyAds(bb);
             bb.scale.setScalar(2.1);
             bb.position.set(b.position.x, t.h * sc * stretch, zz);
             bb.rotation.y = b.rotation.y;
@@ -522,9 +526,21 @@ export class World {
         o.position.set(s * 5.6, 0.03, z);
         o.rotation.y = name === 'lamp' ? 0 : name === 'tree' ? Math.random() * Math.PI * 2 : name === 'bench' || name === 'cycle' ? (name === 'bench' ? -s : 1) * Math.PI / 2 : 0;
         if (name === 'tree') o.scale.setScalar(0.8 + Math.random() * 0.15);
+        if (name === 'lamp') { const pl = lightPool(3.4); pl.position.set(-s * 2.2, 0.01, 0); o.add(pl); } // v183: the lamp lights the road below it, not the eyes
         dyn.add(o);
       };
       put('tree', first, -6);
+      // v183: some billboards stand on the footpath itself, their face turned to the road
+      const fb = this.assetsRef?.billboards;
+      if (fb?.length && Math.random() < 0.5) {
+        const bb = fb[Math.floor(Math.random() * fb.length)].obj.clone(true);
+        varyAds(bb);
+        bb.scale.setScalar(1.05);
+        bb.position.set(first * 7.1, 0.03, 3.6);
+        bb.rotation.y = first < 0 ? Math.PI / 2 : -Math.PI / 2;
+        bb.userData.bld = true;
+        dyn.add(bb);
+      }
       put('lamp', -first, -2);
       const small = ['bench', 'bin', 'postbox', 'cycle'];
       put(small[Math.floor(Math.random() * small.length)], -first, 6);

@@ -1,15 +1,16 @@
 import * as THREE from 'three';
 
 /**
- * v182: the picture on the billboards. Our own little adverts (the game itself), drawn on one shared canvas and changed every few
- * seconds, so every billboard in the world shows the same running advert. A tiny cost: one 512x256 canvas, redrawn about 9 times a second.
+ * v183: the pictures on the billboards. Our own little adverts (the game itself) are drawn on ONE canvas with 5 rows; every billboard
+ * shows one row (chosen when it is put in the world), and the rows run through the 5 adverts one after the other, so neighbouring billboards
+ * show different adverts at the same moment. One 512x1280 canvas, redrawn about 6 times a second.
  */
-const W = 512, H = 256;
-const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+const W = 512, H = 256, ROWS = 5;
+const cv = document.createElement('canvas'); cv.width = W; cv.height = H * ROWS;
 const cx = cv.getContext('2d')!;
 export const adTex = new THREE.CanvasTexture(cv);
 adTex.colorSpace = THREE.SRGBColorSpace; adTex.anisotropy = 4;
-export const adMat = new THREE.MeshBasicMaterial({ map: adTex });
+export const adMat = new THREE.MeshBasicMaterial({ map: adTex, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
 
 const FONT = "'Arial Black','Impact',Arial,sans-serif";
 function text(t: string, x: number, y: number, size: number, fill: string, stroke = '', lw = 0) {
@@ -31,28 +32,38 @@ const ADS: ((t: number) => void)[] = [
   (t) => { bg('#2d9bff', '#14e0c4'); text('JETPACK', 256, 88, 108, '#ffffff', '#0a4a78', 12); text('FLY OVER THE CITY', 256, 178, 40, '#06324f'); cx.fillStyle = '#ff5a3c'; cx.beginPath(); cx.moveTo(256 + Math.sin(t * 2) * 90, 214); cx.lineTo(244 + Math.sin(t * 2) * 90, 244); cx.lineTo(268 + Math.sin(t * 2) * 90, 244); cx.closePath(); cx.fill(); },
   (t) => { bg('#1f1f4d', '#0a8f7a'); text('BEAT 1,000,000', 256, 96, 70, '#ffffff', '#001a33', 9); text('TOP RUNNER', 256, 166, 64, '#7dffe3'); text(t % 1 < 0.5 ? 'CAN YOU?' : 'GO GO GO', 256, 226, 34, '#ffd21f'); },
 ];
-let started = false, lastKey = '';
-function draw(now: number) {
-  const slot = 4, i = Math.floor(now / slot), ph = now % slot, n = ADS.length;
-  const k = `${i}|${Math.round(now * 9)}`; if (k === lastKey) return; lastKey = k;
-  cx.save();
-  if (ph < 0.45) { // new advert slides in from the right, the old one slides out to the left
+function drawRow(r: number, now: number) {
+  const slot = 4, n = ADS.length, t = now + r * 0.7, i = Math.floor(now / slot) + r, ph = now % slot;
+  cx.save(); cx.translate(0, r * H); cx.beginPath(); cx.rect(0, 0, W, H); cx.clip();
+  if (ph < 0.45) { // the next advert slides in from the right, the old one slides out to the left
     const e = 1 - ph / 0.45, off = e * e * W;
-    cx.save(); cx.translate(-(W - off), 0); ADS[(i - 1 + n * 4) % n](now); cx.restore();
-    cx.save(); cx.translate(off, 0); ADS[i % n](now); cx.restore();
-  } else ADS[i % n](now);
-  const sx = ((now * 140) % (W + 200)) - 100; // a light streak
+    cx.save(); cx.translate(-(W - off), 0); ADS[(i - 1 + n * 8) % n](t); cx.restore();
+    cx.save(); cx.translate(off, 0); ADS[i % n](t); cx.restore();
+  } else ADS[i % n](t);
+  const sx = (((now + r * 0.9) * 140) % (W + 200)) - 100; // a light streak
   const g = cx.createLinearGradient(sx - 60, 0, sx + 60, 0); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.5, 'rgba(255,255,255,0.18)'); g.addColorStop(1, 'rgba(255,255,255,0)');
   cx.fillStyle = g; cx.fillRect(sx - 60, 0, 120, H);
-  cx.restore(); adTex.needsUpdate = true;
+  cx.restore();
 }
+let started = false;
+function draw(now: number) { for (let r = 0; r < ROWS; r++) drawRow(r, now); adTex.needsUpdate = true; }
 /** call once when a billboard exists: starts the little timer */
 export function startAds() {
   if (started) return; started = true; draw(0);
-  setInterval(() => { if (!document.hidden) draw(performance.now() / 1000); }, 110);
+  setInterval(() => { if (!document.hidden) draw(performance.now() / 1000); }, 170);
 }
-const planeGeo = new THREE.PlaneGeometry(3.5, 1.45);
+const geos: THREE.PlaneGeometry[] = [];
+for (let r = 0; r < ROWS; r++) {
+  const g = new THREE.PlaneGeometry(3.5, 1.45), uv = g.attributes.uv as THREE.BufferAttribute, v0 = 1 - (r + 1) / ROWS;
+  for (let i = 0; i < uv.count; i++) uv.setY(i, v0 + uv.getY(i) / ROWS);
+  geos.push(g);
+}
 /** an advert on the face of a billboard; `z` is the panel's front or back plane, `flip` turns it to the back side */
 export function adPlane(z: number, flip: boolean): THREE.Mesh {
-  const m = new THREE.Mesh(planeGeo, adMat); m.position.set(0, 3.39, z); if (flip) m.rotation.y = Math.PI; m.renderOrder = 1; return m;
+  const m = new THREE.Mesh(geos[0], adMat); m.position.set(0, 3.39, z); if (flip) m.rotation.y = Math.PI; m.renderOrder = 1; m.userData.ad = true; return m;
+}
+/** every billboard put in the world shows its own advert row (front and back the same) */
+export function varyAds(obj: THREE.Object3D) {
+  const row = Math.floor(Math.random() * ROWS);
+  obj.traverse((o) => { if (o.userData.ad) (o as THREE.Mesh).geometry = geos[row]; });
 }
