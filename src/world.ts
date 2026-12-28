@@ -344,8 +344,6 @@ export class World {
     arm.position.set(0, 8.7, 0);
     g.add(arm);
     rail_poles.push(arm);
-    const lp = this.assetsRef?.lampara; // v182: real street lamps (the supplied lampara model) beside the rails
-    if (lp) for (const s of [-1, 1]) { const l = lp.obj.clone(true); l.position.set(s * 6.0, 0, 4.2); const pl = lightPool(3.8); pl.position.set(-s * 2.0, 0.16, 0); l.add(pl); g.add(l); rail_poles.push(l); } // v183: its light falls on the ground
     g.userData.railPoles = rail_poles; // v115: railway electric poles + arm: Trackoo rail only
     for (const o of rail_poles) o.visible = this.mapId !== 'city';
     const wires = new THREE.LineSegments(this.wireGeo, this.wireMat);
@@ -515,6 +513,17 @@ export class World {
       }
     }
 
+    // v184: street lamps beside the rails, on BOTH sides in every segment (here, because the segment is filled again and again, so they also appear once the model has loaded)
+    if (this.mapId !== 'city') {
+      const lp = this.assetsRef?.lampara;
+      if (lp) for (const s2 of [-1, 1]) {
+        const l = lp.obj.clone(true);
+        l.scale.setScalar(1.25);
+        l.position.set(s2 * 6.2, 0, 4.2);
+        const pl = lightPool(4.2); pl.position.set(-s2 * 1.8, 0.14, 0); l.add(pl);
+        dyn.add(l);
+      }
+    }
     // Sidewalk model scenery: a narrow strip between the walkers and the side trains, so it stays visible with OUTER_TRACKS on
     const walk = this.assetsRef?.sidewalk;
     if (walk) {
@@ -541,7 +550,8 @@ export class World {
         bb.userData.bld = true;
         dyn.add(bb);
       }
-      put('lamp', -first, -2);
+      put('lamp', 1, -2); // v184: lamps on both sides together
+      put('lamp', -1, -2);
       const small = ['bench', 'bin', 'postbox', 'cycle'];
       put(small[Math.floor(Math.random() * small.length)], -first, 6);
       put(Math.random() < 0.5 ? 'bench' : 'bin', first, 4);

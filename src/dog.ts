@@ -157,6 +157,18 @@ export class Dog {
     r.mixer.update(dt);
   }
 
+  /** Game over: the dog stands on the track behind the runner (a little to his left), looking at the camera. */
+  over(dt: number, px: number, pz: number) {
+    const r = this.rig;
+    if (!r || !r.idle) return;
+    if (!r.idle.isRunning()) { r.mixer.stopAllAction(); r.idle.play(); }
+    this.root.visible = true;
+    // the game-over camera stands IN FRONT of the runner (he runs to -z): behind him = further from the camera = larger z
+    this.root.position.set(px + 0.95, C.FLOOR_Y, pz + 1.7);
+    this.root.rotation.y = 0.45; // faces the camera, a little towards the runner
+    r.mixer.update(dt);
+  }
+
   /** Not running (menu, game over, revive): the dog is gone. */
   reset() {
     this.z = FAR;

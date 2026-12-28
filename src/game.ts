@@ -1,6 +1,6 @@
 import { dogView } from './dogView';
 import { initShowroom, DOG_POWER } from './showroom';
-import { initPremium, recordRun, addDogHouse, showOverDog } from './premium';
+import { initPremium, recordRun, addDogHouse } from './premium';
 import { makeChakraPlatform } from './chakraPlatform';
 import { PlayDecal } from './playDecal';
 import { DOG_SKINS, dogSkin } from './dogSkins';
@@ -35,6 +35,8 @@ import { newMissionSet, missionText, multiplierFor, superBoxReward, DAILY_REWARD
 
 type State = 'menu' | 'run' | 'dead';
 
+const SPEED_STAGE_S = 60; // v184: seconds per speed stage
+const SPEED_MAX_X = 20; // and the highest stage (x20)
 const $ = (id: string) => document.getElementById(id) as HTMLElement;
 
 const JET_HEIGHT = 19; // v34 (was 15.5): higher flight // jetpack flight height: above the footbridges (deck 12.8 m, railings up to 13.9 m) and their pillars
@@ -141,6 +143,8 @@ export class Game {
   private dist = 0;
   private speed = 0;
   private elapsed = 0;
+  private stageX = 1;
+  private stageShown = 1;
   private coinsRun = 0;
   private x2Coins = false; // shop offer, this run only
   private pendingBoost = '';
@@ -375,7 +379,7 @@ export class Game {
       if (this.contextLost || this.renderer.getContext().isContextLost()) return;
       // v174: at high speed (2x star) one slow frame could move 2-4 m and skip past the ramp top, so the runner fell into the train.
       // The run is now updated in small steps: never more than 0.8 m at a time.
-      const steps = this.state === 'run' && !this.paused ? Math.max(1, Math.ceil((this.speed * dt) / 0.8)) : 1;
+      const steps = this.state === 'run' && !this.paused ? Math.min(12, Math.max(1, Math.ceil((this.speed * dt) / 0.8))) : 1;
       for (let i = 0; i < steps; i++) this.update(dt / steps);
       this.updateRatio(raw);
       if (this.state === 'menu' && this.menuTab === 'characters') this.heroStage.render(this.renderer, this.scene, this.camera, this.player.root, this.podium, (this.player as unknown as { shadow?: THREE.Object3D }).shadow, C.VISUAL_H);
@@ -1518,6 +1522,7 @@ export class Game {
     this.endPower(true);
     this.dist = 0;
     this.elapsed = 0;
+    this.stageX = 1; this.stageShown = 1;
     this.speed = C.BASE_SPEED * 0.7;
     this.kmShown = 0;
     window.setTimeout(() => { if (this.state === 'run') this.toast('GOOD LUCK', 1600, 'info'); }, 600);
@@ -1617,19 +1622,24 @@ export class Game {
   private update(dt: number) {
     if (this.state !== 'run') {
       this.player.setBlink(false, 0);
-      this.dog.reset();
+      if (this.state === 'dead') this.dog.over(dt, this.player.x, this.player.z); else this.dog.reset(); // v184: on game over the dog stands behind the runner, in the scene
       this.sets.reset();
       if (this.state === 'dead') this.police.hide();
     }
     if (this.state === 'run' && !this.paused) {
       this.elapsed += dt;
       const ramp = Math.min(1, this.elapsed / 3);
-      const base = Math.min(C.MAX_SPEED, C.BASE_SPEED + this.elapsed * C.RAMP);
+      // v184: speed goes up in long stages: normal, 2x, 4x, 6x, 8x ... (one stage every 60 s), eased over a few seconds
+      const stage = Math.floor(this.elapsed / SPEED_STAGE_S);
+      const target = Math.min(SPEED_MAX_X, stage <= 0 ? 1 : stage * 2);
+      this.stageX += (target - this.stageX) * (1 - Math.exp(-dt * 0.9));
+      if (target !== this.stageShown && this.elapsed > 1) { this.stageShown = target; this.toast(`SPEED x${target}`, 1800, 'info'); }
+      const base = C.BASE_SPEED * this.stageX;
       this.hitSlowT = Math.max(0, this.hitSlowT - dt);
       const slowF = this.hitSlowT > 0 ? 0.45 + 0.55 * (1 - this.hitSlowT / 1.4) : 1; // drops to 45% then speeds back up
       // 2x power-up = 2x SPEED: eases up to double and, when it ends, eases back to the normal speed of that moment
       this.boostF += ((this.power?.type === 'double' ? 2 : 1) - this.boostF) * (1 - Math.exp(-dt * 2.5));
-      this.speed = Math.min(C.MAX_SPEED * 1.7, base * (0.7 + 0.3 * ramp) * slowF * (this.power?.type === 'bike' ? (bikeDef(this.save.bike)?.speed ?? 1.2) : this.power?.type === 'jetpack' ? 1.12 : 1) * this.statMul(0, 0.04) * this.boostF);
+      this.speed = Math.min(C.BASE_SPEED * SPEED_MAX_X * 1.7, base * (0.7 + 0.3 * ramp) * slowF * (this.power?.type === 'bike' ? (bikeDef(this.save.bike)?.speed ?? 1.2) : this.power?.type === 'jetpack' ? 1.12 : 1) * this.statMul(0, 0.04) * this.boostF);
       const dz = this.speed * dt;
       this.dist += dz;
       if (this.pendingBoost) { this.takePower(this.pendingBoost as Boost); this.pendingBoost = ''; }
@@ -1984,7 +1994,7 @@ export class Game {
   private runId = 0;
   private showGameOver() {
     recordRun(this.runId, this.score, this.coinsRun);
-    setTimeout(() => { if (this.state === 'dead') showOverDog(this.save.dog, () => audio.bark()); }, 0); // after the card is shown
+    setTimeout(() => { if (this.state === 'dead') audio.bark(); }, 400); // the dog itself stands in the scene (Dog.over)
     this.player.showGameOverPose(); // v125: all crash types transition to the selected hero's sad defeated animation
     $('overScore').textContent = String(this.score);
     $('overBest').textContent = String(this.save.best);
