@@ -52,7 +52,7 @@ window.setTimeout(() => {
   if (document.body.classList.contains('ready')) return;
   const note = document.createElement('p');
   note.style.cssText = 'margin:14px 24px 0;color:#cfe;font:12px sans-serif;text-align:center;opacity:.8';
-  note.textContent = `Still loading... check your connection and reload. ${lastErr}`;
+  note.textContent = navigator.onLine ? `Game load ho raha hai, thora intezar karein... ${lastErr}` : 'Internet band hai. Connection on karke page dobara kholein.';
   loading.appendChild(note);
 }, 20000);
 
@@ -63,7 +63,12 @@ window.setTimeout(() => {
     });
     const game = new Game(document.getElementById('app')!, assets);
     if (import.meta.env.VITE_DEBUG) { (window as unknown as { __g: Game; __city: () => Promise<void> }).__g = game; (window as unknown as { __city: () => Promise<void> }).__city = () => loadCityAssets(assets); } // test builds only
+    // the bar keeps moving while the hero's files download (it used to stand still at 75%)
+    let pc = 75;
+    const creep = window.setInterval(() => { pc += (98 - pc) * 0.06; bar.style.width = pc + '%'; }, 200);
     await game.init();
+    window.clearInterval(creep);
+    bar.style.width = '100%';
     if (/[?&]debug=1/.test(location.search)) (window as unknown as { __game: unknown }).__game = game; // test hook only with ?debug=1
     document.body.classList.add('ready');
     loading.classList.add('fade');
@@ -72,6 +77,7 @@ window.setTimeout(() => {
     installExtras(game);
     // stage 2 (trains, power-ups) opens PLAY; stage 3 (trees, street props, more buildings) loads while you play
     loadRest(assets)
+      .catch(() => loadRest(assets)) // one retry: without this stage PLAY never opens
       .then(() => { game.useStage(); return game.onAssetsReady(); })
       .then(() => {
         const sv = loadSave();

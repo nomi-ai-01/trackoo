@@ -36,7 +36,8 @@ import { newMissionSet, missionText, multiplierFor, superBoxReward, DAILY_REWARD
 type State = 'menu' | 'run' | 'dead';
 
 const SPEED_STAGE_S = 60; // v184: seconds per speed stage
-const SPEED_MAX_X = 20; // and the highest stage (x20)
+const SPEED_MAX_X = 2.6; // highest stage: 20 m/s x 2.6 = 52 m/s
+const SPEED_CAP = 64; // m/s, also with power-ups
 const $ = (id: string) => document.getElementById(id) as HTMLElement;
 
 const JET_HEIGHT = 19; // v34 (was 15.5): higher flight // jetpack flight height: above the footbridges (deck 12.8 m, railings up to 13.9 m) and their pillars
@@ -335,7 +336,8 @@ export class Game {
       this.showCharName();
       this.refreshMenu();
     });
-    await this.playerLoad;
+    // weak network: open the menu after 6 s at most, the hero appears when his files arrive (PLAY waits for him)
+    await Promise.race([this.playerLoad, new Promise<void>((r) => window.setTimeout(r, 6000))]);
   }
   private playerLoad: Promise<void> = Promise.resolve();
 
@@ -678,10 +680,10 @@ export class Game {
   }
 
   private picking = false;
-  private static readonly CHAR_PRICE: Record<string, number> = { sumilee: 0, liveon: gold(110), junior: gold(100), ember: 0, marble: gold(70), cobalt: gold(90), lagoon: gold(130), cotton: gold(200) }; // gold bars only (economy.ts)
+  private static readonly CHAR_PRICE: Record<string, number> = { sumilee: 0, liveon: gold(110), junior: gold(100), ember: 0, marble: gold(70), cobalt: gold(90), lagoon: gold(130), cotton: gold(200), gamer: gold(150), stylish: gold(180) }; // gold bars only (economy.ts)
   // v44: hero stats (3 = normal, Zayn is unchanged). speed = star (2x) time, magnet / jet = power-up time, score = score gain
-  private static readonly STATS: Record<string, number[]> = { sumilee: [5, 5, 4, 5], liveon: [4, 4, 4, 5], junior: [4, 4, 5, 4], ember: [4, 2, 3, 3], marble: [2, 4, 2, 4], cobalt: [3, 3, 4, 3], lagoon: [3, 4, 4, 4], cotton: [6, 5, 5, 6] };
-  private static readonly DESC: Record<string, string> = { sumilee: 'Strong in every run.', liveon: 'Stylish and score-hungry.', junior: 'Quick on his feet.', ember: 'Fast feet, short magnet.', marble: 'Loves coins. Magnet master.', cobalt: 'Quick and balanced.', lagoon: 'Great at everything.', cotton: 'The best of the best!' };
+  private static readonly STATS: Record<string, number[]> = { sumilee: [5, 5, 4, 5], liveon: [4, 4, 4, 5], junior: [4, 4, 5, 4], ember: [4, 2, 3, 3], marble: [2, 4, 2, 4], cobalt: [3, 3, 4, 3], lagoon: [3, 4, 4, 4], cotton: [6, 5, 5, 6], gamer: [5, 4, 4, 4], stylish: [4, 5, 5, 4] };
+  private static readonly DESC: Record<string, string> = { sumilee: 'Strong in every run.', liveon: 'Stylish and score-hungry.', junior: 'Quick on his feet.', ember: 'Fast feet, short magnet.', marble: 'Loves coins. Magnet master.', cobalt: 'Quick and balanced.', lagoon: 'Great at everything.', cotton: 'The best of the best!', gamer: 'Street gamer, fast reflexes.', stylish: 'Runs in style.' };
   private stat(i: number) { return (Game.STATS[this.player.charId] ?? [3, 3, 3, 3])[i]; }
   private statMul(i: number, k = 0.08) { return 1 + (this.stat(i) - 3) * k; }
   // v45: a round 3D portrait of each hero, cut out of the game's own picture the first time that hero is shown on the Heroes page, then kept on the phone
@@ -1422,6 +1424,19 @@ export class Game {
       ['xs1', this.save.diamonds >= 1], ['xs10', this.save.diamonds >= 10],
     ];
     for (const [id, ok] of enabled) { const b = document.getElementById(id) as HTMLButtonElement | null; if (b) b.disabled = !ok; }
+    const cardBtn = document.getElementById('boardCardBtn') as HTMLButtonElement | null;
+    if (cardBtn) {
+      $('boardCardCount').textContent = `Boards \u00D7${this.save.boardCards}`;
+      cardBtn.innerHTML = '<i class="cn"></i>300';
+      cardBtn.disabled = this.save.coins < 300;
+      cardBtn.onclick = () => {
+        if (this.save.coins < 300) return;
+        this.save.coins -= 300;
+        this.save.boardCards++;
+        writeSave(this.save);
+        this.refreshMenu();
+      };
+    }
     const mystery = document.getElementById('mysteryBtn') as HTMLButtonElement | null;
     if (mystery) { mystery.disabled = this.save.coins < ECON.boxCost; mystery.innerHTML = `<i class="cn"></i>${fmt(ECON.boxCost)}`; }
     for (const b of BOARDS) {
@@ -1477,7 +1492,7 @@ export class Game {
       this.ratioCheckT += raw;
       if (this.ratioCheckT > 4 && this.elapsed > 8) {
         this.ratioCheckT = 0;
-        if (false && this.frameEma > (1 / 45) && this.resScale > 0.8) this.pendingCut = true; // v125: preserve crisp output; do not auto-soften the game
+        if (this.frameEma > (1 / 40) && this.resScale > 0.8) this.pendingCut = true; // v125: preserve crisp output; do not auto-soften the game
         else if (false && this.frameEma > (1 / 40) && this.save.quality !== 'low') this.pendingStep = true; // v125: preserve selected texture/render quality; no automatic softening
       }
       return;
@@ -1505,7 +1520,7 @@ export class Game {
 
   private applyQuality(quality: GraphicsQuality) {
     const dpr = window.devicePixelRatio || 1;
-    const ratio = quality === 'low' ? Math.min(dpr, 1.5) : Math.min(dpr, 2); // v136: Low was 1.0 = blurry on phones
+    const ratio = quality === 'low' ? Math.min(dpr, 1.5) : quality === 'medium' ? Math.min(dpr, 1.6) : Math.min(dpr, 2); // v136: Low was 1.0 = blurry on phones
     document.body.dataset.q = quality;
     this.renderer.setPixelRatio(ratio); this.pr = ratio; this.resize(); this.resScale = 1;
     const fog = this.scene.fog as THREE.Fog | null;
@@ -1631,15 +1646,15 @@ export class Game {
       const ramp = Math.min(1, this.elapsed / 3);
       // v184: speed goes up in long stages: normal, 2x, 4x, 6x, 8x ... (one stage every 60 s), eased over a few seconds
       const stage = Math.floor(this.elapsed / SPEED_STAGE_S);
-      const target = Math.min(SPEED_MAX_X, stage <= 0 ? 1 : stage * 2);
+      const target = Math.min(SPEED_MAX_X, 1 + 0.2 * stage);
       this.stageX += (target - this.stageX) * (1 - Math.exp(-dt * 0.9));
-      if (target !== this.stageShown && this.elapsed > 1) { this.stageShown = target; this.toast(`SPEED x${target}`, 1800, 'info'); }
+      if (target !== this.stageShown && this.elapsed > 1) { this.stageShown = target; this.toast(`SPEED x${target.toFixed(1)}`, 1800, 'info'); }
       const base = C.BASE_SPEED * this.stageX;
       this.hitSlowT = Math.max(0, this.hitSlowT - dt);
       const slowF = this.hitSlowT > 0 ? 0.45 + 0.55 * (1 - this.hitSlowT / 1.4) : 1; // drops to 45% then speeds back up
       // 2x power-up = 2x SPEED: eases up to double and, when it ends, eases back to the normal speed of that moment
       this.boostF += ((this.power?.type === 'double' ? 2 : 1) - this.boostF) * (1 - Math.exp(-dt * 2.5));
-      this.speed = Math.min(C.BASE_SPEED * SPEED_MAX_X * 1.7, base * (0.7 + 0.3 * ramp) * slowF * (this.power?.type === 'bike' ? (bikeDef(this.save.bike)?.speed ?? 1.2) : this.power?.type === 'jetpack' ? 1.12 : 1) * this.statMul(0, 0.04) * this.boostF);
+      this.speed = Math.min(SPEED_CAP, base * (0.7 + 0.3 * ramp) * slowF * (this.power?.type === 'bike' ? (bikeDef(this.save.bike)?.speed ?? 1.2) : this.power?.type === 'jetpack' ? 1.12 : 1) * this.statMul(0, 0.04) * this.boostF);
       const dz = this.speed * dt;
       this.dist += dz;
       if (this.pendingBoost) { this.takePower(this.pendingBoost as Boost); this.pendingBoost = ''; }
@@ -1818,17 +1833,21 @@ export class Game {
   private power: { type: Exclude<PowerType, 'token'>; t: number; dur: number } | null = null;
   private skyT = 0;
   private boostF = 1; // current speed factor of the 2x power-up (1 = normal)
-  private static readonly POWER_TIME: Record<Exclude<PowerType, 'token'>, number> = { magnet: 25, jetpack: 13, hoverboard: 20, bike: 14, double: 10, sneakers: 12, shield: 20 };
+  private static readonly POWER_TIME: Record<Exclude<PowerType, 'token'>, number> = { magnet: 25, jetpack: 13, hoverboard: 28, bike: 14, double: 10, sneakers: 12, shield: 20 };
 
   private rideCoolT = 0;
   /** double tap while running: the hoverboard / bike you bought and equipped (Shop) starts, once every 30 s */
   private useRide() {
     if (this.state !== 'run' || this.paused || this.power || this.resuming) return;
     if (this.elapsed < this.rideCoolT) return;
+    if (this.save.boardCards <= 0) { this.rideCoolT = this.elapsed + 2; this.toast('NO HOVERBOARD CARDS: buy in Shop', 1600, 'info'); return; }
     // v32: the hoverboard (with the skin chosen in the Shop) is always there; if you bought and equipped the bike, the bike comes instead
     const ride: 'hoverboard' | 'bike' = 'hoverboard'; // v136: bikes removed // use the equipped ride on double-tap; never spawn a road pickup
-    this.rideCoolT = this.elapsed + 30;
+    this.rideCoolT = this.elapsed + 3; // cards limit the rides now; this only stops an accidental second use
+    this.save.boardCards--;
+    writeSave(this.save);
     this.takePower(ride);
+    this.updateHud(true);
   }
 
   // ---- v82: Shield = its own state (works together with magnet / jetpack / ...): absorbs ONE hit, also frees the runner from police and dog
@@ -1880,6 +1899,8 @@ export class Game {
     audio.power(rates[type] ?? 1);
     this.vibrate(45);
     this.trackMission('powers', 1);
+    // a pick-up that replaces a running hoverboard gives its card back
+    if (this.power?.type === 'hoverboard' && type !== 'hoverboard') { this.save.boardCards++; writeSave(this.save); }
     this.endPower(false);
     const dur = Game.POWER_TIME[type] * (type === 'magnet' ? this.statMul(1) : type === 'jetpack' ? this.statMul(2) : type === 'double' ? this.statMul(0) : 1)
       * (type === 'magnet' && this.save.dog === 'dalmatian' ? 1.25 : type === 'double' && this.save.dog === 'terrier' ? 1.15 : 1);
@@ -1921,6 +1942,7 @@ export class Game {
     }
     this.player.kick(); // Flying Bicycle Kick as the board / bike breaks (ground only)
     this.invuln = Math.max(this.invuln, 2.5); // enough to get clear of a train front
+    this.spawner.clearAround(-Math.max(30, this.speed * 1.2), 8);
     this.shake = 0.45;
     audio.thud();
   }
@@ -1936,7 +1958,7 @@ export class Game {
     this.player.setRide(null);
     this.skyFall = !silent && p?.type === 'jetpack';
     this.player.skyLand = this.skyFall;
-    if (!silent && p?.type === 'jetpack') this.spawner.clearOverhead(-(Math.max(this.speed, 12) * 1.4 + 10)); // v117: fall from 19 m takes ~1.2 s: no beams in the landing zone
+    if (!silent && p?.type === 'jetpack') this.spawner.clearAround(-(Math.max(this.speed, 12) * 1.9 + 10), 8); // v117: fall from 19 m takes ~1.2 s: no beams in the landing zone
     if (p && !silent && p.type !== 'magnet' && p.type !== 'double' && p.type !== 'sneakers') this.invuln = Math.max(this.invuln, p.type === 'jetpack' ? 1.6 : 1.0); // safe landing
   }
 
@@ -1967,6 +1989,7 @@ export class Game {
 
   private updateHud(force = false) {
     this.hudT = 0.08;
+    $('boardLeft').textContent = this.power?.type === 'hoverboard' ? `\u00D7${this.save.boardCards}` : '';
     $('score').textContent = String(this.score).padStart(6, '0');
     $('coins').textContent = String(this.coinsRun);
     $('goldRun').textContent = String(this.goldRun);
@@ -2100,8 +2123,8 @@ export class Game {
       const up = this.camHigh ? 0 : THREE.MathUtils.clamp((cy - 4.3) / 6, 0, 1);
       const onRoof = this.player.floorY > 1 && this.player.hover <= 0 ? 1 : 0; // v34: on a train roof the camera goes higher and looks further ahead, so the view is never blocked
       const onBoard = this.power?.type === 'hoverboard' ? 1 : 0; // v40: higher camera on the board, so the track ahead stays visible
-      pos.set(px, 3.1 + lift + 0.5 * onRoof + 1.1 * onBoard, 5.4 + 0.6 * onRoof + 0.9 * onBoard); // v176: lower on the board (was +2.6 / +1.8) // v136: higher and a bit further back on the hoverboard: the track ahead is easy to see
-      look.set(px * 0.7, 1.3 + cy - 0.3 * onBoard, -12 + 7 * up - 8 * onRoof);
+      pos.set(px, 3.1 + lift + 0.5 * onRoof + 0.35 * onBoard, 5.4 + 0.6 * onRoof + 0.3 * onBoard); // v176: lower on the board (was +2.6 / +1.8) // v136: higher and a bit further back on the hoverboard: the track ahead is easy to see
+      look.set(px * 0.7, 1.3 + cy - 0.1 * onBoard, -12 + 7 * up - 8 * onRoof);
     }
     const k = 1 - Math.exp(-dt * (this.state === 'menu' ? 4 : 10));
     this.camPos.lerp(pos, k);

@@ -23,6 +23,7 @@ export interface SaveData {
   tokens: number;
   ownedRides: RideId[];
   equippedRide: RideId | null;
+  boardCards: number; // hoverboard cards left: one is used per ride
   ownedBoards: string[]; // hoverboards bought with gold (see boards.ts)
   board: string; // the hoverboard that is ridden ('' = none bought yet)
   ownedBikes: string[]; // v62: motorbikes bought with gold (see bikes.ts)
@@ -53,7 +54,7 @@ const DEFAULTS: SaveData = {
   boost: '', offerDay: '', x2Run: false, quests: newQuests(), best: 0, coins: 0, tokens: 0, ownedRides: [], equippedRide: null, ownedBoards: [], board: '', ownedBikes: [], bike: '',
   soundEnabled: true, musicEnabled: true, quality: 'medium',
   tutorialSeen: false, language: 'en', controls: 'swipe', missionDate: '', missionProgress: 0, missionClaimed: false,
-  missions: [], missionSet: 0, unlockedChars: ['sumilee', 'ember'], loginDate: '', loginDay: 0, diamonds: 0, ownedMaps: [], map: 'karachi', ownedDogs: ['terrier'], dog: 'terrier', pendingSet: null,
+  missions: [], missionSet: 0, unlockedChars: ['sumilee', 'ember'], loginDate: '', loginDay: 0, diamonds: 0, ownedMaps: [], boardCards: 5, map: 'karachi', ownedDogs: ['terrier'], dog: 'terrier', pendingSet: null,
 };
 
 // v174: owner test mode. ON only when the file .env.local holds VITE_OWNER=1 (keep that file private, never use it for the Play Store build)
@@ -114,6 +115,7 @@ function readSave(): SaveData {
         loginDate: typeof d.loginDate === 'string' ? d.loginDate : '',
         loginDay: Math.max(0, Math.min(6, Math.floor(Number(d.loginDay) || 0))),
         diamonds: Math.max(0, Math.floor(Number(d.diamonds) || 0)),
+        boardCards: Number.isFinite(d.boardCards) ? Math.max(0, Math.floor(d.boardCards)) : 5,
         ownedMaps: Array.isArray(d.ownedMaps) ? [...new Set<string>(d.ownedMaps.filter((v: unknown) => v === 'city'))] : [],
         pendingSet: d.pendingSet && typeof d.pendingSet === 'object' ? { coins: Math.max(0, Math.floor(Number(d.pendingSet.coins) || 0)), tokens: Math.max(0, Math.floor(Number(d.pendingSet.tokens) || 0)), dia: Math.max(0, Math.floor(Number(d.pendingSet.dia) || 0)) } : null,
         ownedDogs: [...new Set<string>(['terrier', ...(Array.isArray(d.ownedDogs) ? d.ownedDogs.filter((v: unknown) => typeof v === 'string') : [])])],

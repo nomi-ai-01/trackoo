@@ -505,9 +505,9 @@ export class Spawner {
     const early = dist < 120;
     let r = Math.random();
     // v79: the further the run, the more rows are trains (up to about a third of the other rows turn into trains by 4 km)
-    if (!early && Math.random() < 0.35 * Math.min(1, dist / 4000)) r = 0.62 + Math.random() * 0.3;
+    if (!early && Math.random() < 0.45 * Math.min(1, dist / 2500)) r = 0.62 + Math.random() * 0.3;
     // v28: it gets harder the further you run: fewer free coin rows / single barriers, more trains
-    const cR = 0.22 - 0.10 * diff;
+    const cR = 0.13 - 0.09 * diff;
     const cLow = cR + 0.14 - 0.04 * diff;
     const cHigh = cLow + 0.08;
     const cBridge = cHigh + 0.05;
@@ -561,7 +561,7 @@ export class Spawner {
       // blocking trains / containers: always leave one reachable free lane
       const isContainer = r >= 0.93;
       // v168: often a 'wall': two parked trains, one way through, and the open lane changes
-      const wall = dist > 100 && Math.random() < 0.55;
+      const wall = dist > 100 && Math.random() < 0.55 + 0.2 * diff;
       const n = wall || (diff > 0.05 && Math.random() < 0.5 + 0.45 * diff) ? 2 : 1;
       const cand = [0, 1, 2].filter((l) => Math.abs(l - this.safeLane) <= 1);
       const other = cand.filter((l) => l !== this.safeLane);
@@ -604,7 +604,7 @@ export class Spawner {
 
     this.bridgeCool--;
     this.roofCool--;
-    const gap = Math.max(14, speed * (0.9 - 0.3 * diff));
+    const gap = Math.max(12, speed * (0.78 - 0.2 * diff));
     this.cursor = dist + rowLen + gap;
   }
 

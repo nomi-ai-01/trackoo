@@ -111,6 +111,9 @@ const SETS: CharacterSet[] = [
   kid('cobalt', 'Cobalt', 0.689, 0.630, 0.563),
   // v62: Lagoon removed (her face texture is a tiny blurry patch); Cotton is the clean girl hero
   kid('cotton', 'Cotton', 1.441, 1.317, 1.178), // her supplied clip is a one-time "idle to walk", not a loop: she uses the shared idle
+  // owner's two new models: skeleton converted offline to the Mixamo bone names / rest axes, so they use every shared clip
+  kid('gamer', 'Gamer', 0.800, 0.731, 0.654, 'Character.glb'),
+  kid('stylish', 'Stylish', 0.820, 0.749, 0.671, 'Character.glb'),
 ];
 /** Characters the menu can switch between. */
 export const CHARACTERS = SETS.filter((s) => !s.hidden).map((s) => ({ id: s.id, name: s.name }));
@@ -257,6 +260,8 @@ export class Player {
   charId = SETS[0].id;
   /** true from the moment the runner stands on a roof / ramp until he touches the ground again (also while flying between two roofs) */
   private roofCtx = false;
+  /** this jump was started with super sneakers: roofs keep catching him until he lands, even if the power ends in mid-air */
+  private boostedJump = false;
   /**
    * Support height of the previous frame, used by Spawner.surfaceAt to decide whether a roof may catch the runner.
    * A roof only catches someone who came from a roof / ramp, from the jetpack or from a super-sneakers jump,
@@ -264,7 +269,7 @@ export class Player {
    */
   previousSupport() {
     if (this.floorY > 0) return this.floorY;
-    return this.roofCtx || this.hover > 0 || this.jumpBoost > 1 || this.skyLand ? 1 : 0;
+    return this.roofCtx || this.hover > 0 || this.jumpBoost > 1 || this.boostedJump || this.skyLand ? 1 : 0;
   }
   /** Root-space support height: world surface height minus C.FLOOR_Y (the model's calibrated sole offset). */
   floorY = 0;
@@ -932,6 +937,7 @@ export class Player {
   jump() {
     if (!this.alive || !this.running || this.y > this.floorY + 0.001) return false;
     this.vy = C.JUMP_V * this.jumpBoost;
+    this.boostedJump = this.jumpBoost > 1;
     this.slideT = 0;
     this.pendingSlide = false;
     this.play('jump', true, (AIR_TIME * this.jumpBoost) / this.jumpLand);
@@ -1044,6 +1050,7 @@ export class Player {
     this.z = 0;
     this.hover = 0;
     this.roofCtx = false;
+    this.boostedJump = false;
     this.kickT = 0;
     this.landT = 0;
     this.peakY = 0;
@@ -1068,6 +1075,7 @@ export class Player {
     this.running = true;
     this.alive = true;
     this.roofCtx = false;
+    this.boostedJump = false;
     this.kickT = 0;
     this.landT = 0;
     this.peakY = 0;
@@ -1365,7 +1373,7 @@ export class Player {
     this.shadow.position.set(this.x, fl + C.FLOOR_Y + 0.02, 0);
 
     if (this.floorY > 0.05) this.roofCtx = true;
-    else if (this.y <= this.floorY + 0.001) this.roofCtx = false;
+    else if (this.y <= this.floorY + 0.001) this.roofCtx = this.boostedJump = false;
 
     if (this.animated) {
       // Subway-Surfers style: the runner leans forward while running, upright otherwise
@@ -1391,6 +1399,12 @@ export class Player {
       if (this.current === 'die' || this.current === 'hit') { const da = this.actions[this.current]; if (da && da.time >= 1.85) { da.time = 1.85; da.paused = true; this.downFor += dt; } }
       if (this.current !== 'die' && this.current !== 'hit') this.downFor = 0;
       this.restorePedalPose();
+      // on the board the slide clip must not show its running start / get-up frames: hold the sliding pose, then go straight back to the board
+      if (this.rideKind === 'hoverboard' && this.current === 'slide' && this.actions.slide) {
+        const s = this.actions.slide;
+        const d = s.getClip().duration;
+        s.time = THREE.MathUtils.clamp(s.time, d * 0.22, d * 0.6);
+      }
       this.mixer.update(dt);
       if (!this.running) this.relaxFingers();
       this.applyPedal(dt);
