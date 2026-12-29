@@ -4,7 +4,6 @@ import { initPremium, recordRun, addDogHouse } from './premium';
 import { makeChakraPlatform } from './chakraPlatform';
 import { PlayDecal } from './playDecal';
 import { DOG_SKINS, dogSkin } from './dogSkins';
-import { FACES } from './faceData';
 import { makeOwnerStage, OLD_STAGE } from './ownerStage';
 import { renderOffers, type Boost } from './offers';
 import { bumpQuests, renderQuests } from './quests';
@@ -690,7 +689,7 @@ export class Game {
   private faceId = '';
   private faceAt = 0;
   private faceKey(id: string) { return 'trackoo.face.' + id; }
-  private faceSrc(id: string) { return FACES[id] ?? `faces/${id}.webp?v=62`; } // 3D head shots rendered from the models
+  private faceSrc(id: string) { return `faces/${id}.webp?v=185`; } // 3D head shots rendered from the models
   private grabFace() {
     if (this.menuTab === 'characters') return; // v60: portraits are shipped in faces/
     if (!this.faceId || performance.now() < this.faceAt || this.menuTab !== 'characters' || this.state !== 'menu' || Math.abs(this.camera.position.z - 3.75) > 0.15) return;

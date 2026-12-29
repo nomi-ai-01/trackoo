@@ -103,17 +103,17 @@ function kid(id: string, name: string, ks: number, zs: number, gs: number, file 
 const SETS: CharacterSet[] = [
   //        id          name        ks     zs     gs
   // v147: Sumilee (Mixamo skeleton .glb, hips 0.867 high) is the first and default hero
-  kid('sumilee', 'Sumilee', 1.180, 1.079, 0.965, 'Character.glb'),
-  kid('liveon', 'Liveon', 0.708, 0.647, 0.579, 'Character.glb'), // v148: hips 0.52 m, meshopt + webp, lightweight
-  kid('junior', 'Junior', 0.749, 0.684, 0.612, 'Character.glb'), // v148: hips 0.55 m
-  kid('ember', 'Ember', 0.689, 0.630, 0.563),
-  kid('marble', 'Marble', 0.645, 0.590, 0.527),
-  kid('cobalt', 'Cobalt', 0.689, 0.630, 0.563),
+  kid('sumilee', 'Neon Queen', 1.180, 1.079, 0.965, 'Character.glb'),
+  kid('liveon', 'Volt', 0.708, 0.647, 0.579, 'Character.glb'), // v148: hips 0.52 m, meshopt + webp, lightweight
+  kid('junior', 'Turbo', 0.749, 0.684, 0.612, 'Character.glb'), // v148: hips 0.55 m
+  kid('ember', 'Blaze', 0.689, 0.630, 0.563),
+  kid('marble', 'Frost', 0.645, 0.590, 0.527),
+  kid('cobalt', 'Comet', 0.689, 0.630, 0.563),
   // v62: Lagoon removed (her face texture is a tiny blurry patch); Cotton is the clean girl hero
-  kid('cotton', 'Cotton', 1.441, 1.317, 1.178), // her supplied clip is a one-time "idle to walk", not a loop: she uses the shared idle
+  kid('cotton', 'Blossom', 1.441, 1.317, 1.178), // her supplied clip is a one-time "idle to walk", not a loop: she uses the shared idle
   // owner's two new models: skeleton converted offline to the Mixamo bone names / rest axes, so they use every shared clip
-  kid('gamer', 'Gamer', 0.800, 0.731, 0.654, 'Character.glb'),
-  kid('stylish', 'Stylish', 0.820, 0.749, 0.671, 'Character.glb'),
+  kid('gamer', 'Glitch', 0.800, 0.731, 0.654, 'Character.glb'),
+  kid('stylish', 'Sunburst', 0.820, 0.749, 0.671, 'Character.glb'),
 ];
 /** Characters the menu can switch between. */
 export const CHARACTERS = SETS.filter((s) => !s.hidden).map((s) => ({ id: s.id, name: s.name }));
