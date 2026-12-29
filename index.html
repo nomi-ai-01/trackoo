@@ -1266,7 +1266,7 @@ html body #menu#menu#menu#menu [data-menu-panel="missions"] .s-title{display:non
         <div class="pill" id="multPill">x1</div>
         <div class="cmeter"><i id="cmeterFill"></i></div>
       </div>
-      <div id="power" class="hidden"><span id="powerIcon"></span><div class="pbar"><i id="pfill"></i></div></div>
+      <div id="power" class="hidden"><span id="powerIcon"></span><div class="pbar"><i id="pfill"></i></div><b id="boardLeft"></b></div>
       <div id="shield" class="hidden"><img src="ui/op/T_OPI_Shield.webp" alt=""><div class="pbar"><i id="sfill"></i></div></div>
     </div>
 
@@ -1300,6 +1300,7 @@ html body #menu#menu#menu#menu [data-menu-panel="missions"] .s-title{display:non
           <div class="shop-tabs"><button data-cat="boards" class="on">BOARDS</button><button data-cat="power">POWER-UPS</button><button data-cat="box">MYSTERY BOX</button><button data-cat="dogs">DOGS</button></div>
           <div class="shop-grid" data-show="boards">
             <div id="boardCards" style="display:contents"></div><div id="boostCards" style="display:contents"></div><!-- one card per hoverboard, made by game.ts from boards.ts -->
+            <div class="shop-item gem" data-cat="power"><strong id="boardCardCount">Boards</strong><div class="preview" style="font-size:40px">&#128761;</div><button id="boardCardBtn"></button></div>
             <div class="shop-item gem" data-cat="box" aria-label="Mystery box"><strong>Mystery Box</strong><div class="preview"><svg viewBox="0 0 64 48"><ellipse cx="32" cy="43" rx="22" ry="3" fill="#0006"/><path d="M10 20h44v22H10z" fill="#d4202e" stroke="#ffd0c8" stroke-width="2"/><path d="M6 14h52v9H6z" fill="#ff5a4a" stroke="#ffd0c8" stroke-width="2"/><path d="M28 14h8v28h-8z" fill="#ffd24a"/><path d="M32 14c-8-12-18-4-8 0M32 14c8-12 18-4 8 0" fill="none" stroke="#ffd24a" stroke-width="3.5" stroke-linecap="round"/><text x="32" y="36" text-anchor="middle" font-size="12" font-weight="900" fill="#fff" stroke="#6a0a14" stroke-width=".6">?</text></svg></div><small id="mysteryResultMini"></small><button id="mysteryBtn"><i class="cn"></i>250</button></div>
             <div id="dogCards" style="display:contents"></div><!-- v150: one card per dog skin, made by game.ts from dogSkins.ts -->
             <div id="bikeCards" style="display:contents"></div><!-- one card per motorbike, made by game.ts from bikes.ts -->
@@ -2110,4 +2111,21 @@ html body #menu#menu.page-set.panel-open [data-menu-panel="settings"]:not(.hidde
 html body #menu#menu.page-set.panel-open [data-menu-panel="missions"]:not(.hidden),
 html body #menu#menu.page-set.panel-open [data-menu-panel="rewards"]:not(.hidden),
 html body #menu#menu.page-set.panel-open [data-menu-panel="exchange"]:not(.hidden){display:flex!important;flex-direction:column!important;justify-content:space-evenly!important;min-height:calc(100dvh - 170px)!important;margin-top:0!important;gap:0!important}
+
+/* sub pages start at the top (the crown frame is gone) */
+html body #menu#menu#menu #pageBack#pageBack{translate:0 -26px}
+html body #menu#menu#menu.page-set #pageBack#pageBack{translate:0 14px}
+html body #menu#menu#menu .shop-wallet,html body #menu#menu#menu .s-wallet{translate:0 0}
+html body #menu#menu#menu .menu-panel:has(.shop-wallet),html body #menu#menu#menu .menu-panel:has(.s-wallet){padding-top:calc(92px + env(safe-area-inset-top,0px))!important}
+html body #menu#menu#menu .bottom:has(.shop-wallet:not([hidden])),html body #menu#menu#menu .bottom:has(.s-wallet){padding-top:calc(8px + env(safe-area-inset-top,0px))!important}
+html body #menu#menu#menu.page-set .s-title{display:none!important}
+/* play screen: small HUD, everything at the sides */
+html body #hud #pauseBtn#pauseBtn{scale:.72;transform-origin:top left}
+html body #hud #hudRight#hudRight{scale:.72;transform-origin:top right}
+html body #toast#toast{left:auto!important;right:10px!important;translate:none!important;transform:none!important;scale:.68;transform-origin:top right;text-align:right}
+html body #hud #power#power,html body #hud #shield#shield{position:fixed!important;left:10px!important;right:auto!important;bottom:auto!important;margin:0!important;translate:none!important;transform:none!important;scale:.7;transform-origin:top left}
+html body #hud #power#power{top:calc(62px + env(safe-area-inset-top,0px))!important}
+html body #hud #shield#shield{top:calc(106px + env(safe-area-inset-top,0px))!important}
+#boardLeft{font:800 18px system-ui;color:#fff;margin-left:6px}
+#boardLeft:empty{display:none}
 </style>
