@@ -1208,6 +1208,19 @@ export class Player {
         }
       }
     }
+    // Sunburst: her wide shirt swallowed the hands while running, so hold both arms slightly further out
+    if (this.charId === 'stylish' && this.current === 'run') {
+      const arms = ['Left', 'Right'].map((n) => m.getObjectByName(`mixamorig${n}Arm`));
+      const fore = ['Left', 'Right'].map((n) => m.getObjectByName(`mixamorig${n}ForeArm`));
+      for (let i = 0; i < 2; i++) {
+        const a = arms[i], f = fore[i], o = arms[1 - i];
+        if (!a || !f || !o) continue;
+        const pos = a.getWorldPosition(new THREE.Vector3());
+        const out = pos.clone().sub(o.getWorldPosition(new THREE.Vector3())).normalize();
+        const axis = f.getWorldPosition(new THREE.Vector3()).sub(pos).normalize().cross(out).normalize();
+        this.rotWorld(a, axis, 0.16);
+      }
+    }
     const on = this.rideKind === 'bike' && this.alive && this.running && this.current === 'idle' && this.y <= this.floorY + 0.05;
     const base = this.baseY + (this.footOff[this.current ?? 'idle'] ?? C.FLOOR_Y) + this.rideLift - (this.rideKind === 'hoverboard' ? 0.04 : 0); // + the hoverboard lift: this runs every frame
     m.position.y += ((on ? base - 0.38 : base) - m.position.y) * (1 - Math.exp(-dt * 12));
