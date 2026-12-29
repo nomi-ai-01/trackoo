@@ -1195,9 +1195,9 @@ export class Player {
       if (this.trailMat) this.trailMat.opacity = rolling ? 0.75 + Math.sin(this.t * 9) * 0.2 : 0;
       this.skateT = rolling ? this.skateT + dt : 0;
       if (rolling) {
-        const PERIOD = 2.0, PUSH_START = 0.55, PUSH_LEN = 0.9; // seconds
-        const ph = this.skateT % PERIOD - PUSH_START;
-        const e = ph > 0 && ph < PUSH_LEN ? Math.sin((ph / PUSH_LEN) * Math.PI) : 0; // 0 -> 1 -> 0 smooth
+        const PERIOD = 2.0, PUSH_START = 0.55;
+        void (this.skateT % PERIOD - PUSH_START);
+        const e: number = 0; // push-off disabled: the leg looked stuck behind the board; both feet stay on the deck
         if (e > 0.001) {
           const ax = new THREE.Vector3(1, 0, 0).applyQuaternion(this.visual.getWorldQuaternion(new THREE.Quaternion())).normalize();
           // +angle about the lateral axis swings a leg backwards (see applyPedal): thigh back, knee almost straight (reaches the ground), body leans a little

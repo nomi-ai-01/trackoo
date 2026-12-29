@@ -70,7 +70,7 @@ function makeParty(): THREE.Group {
   const fall = () => {
     requestAnimationFrame(fall);
     const now = performance.now() / 1000;
-    const name = document.getElementById('heroTitle')?.textContent || '';
+    const name = document.getElementById('heroTitle')?.firstChild?.textContent || '';
     if (name !== last) {
       last = name;
       start = now;
@@ -180,7 +180,7 @@ function makeLcd(z: number): THREE.Mesh {
   const lcd = new THREE.Mesh(new THREE.PlaneGeometry(3.9, 2.44), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false, fog: false }));
   lcd.position.set(0, 2.2, z);
   lcd.onBeforeRender = () => {
-    const name = document.getElementById('heroTitle')?.textContent?.trim() || '';
+    const name = document.getElementById('heroTitle')?.firstChild?.textContent?.trim() || '';
     if (name !== hero) {
       hero = name;
       paint();
